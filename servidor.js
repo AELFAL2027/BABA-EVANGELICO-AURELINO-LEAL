@@ -1,0 +1,303 @@
+// Servidor local do Baba Evangélico. Node 18+, sem dependências.
+// Uso: node servidor.js  (porta 3001, variável PORT)
+const http=require('http');const https=require('https');
+const fs=require('fs');const path=require('path');const crypto=require('crypto');
+const PORTA=Number(process.env.PORT)||3001;
+const ARQUIVO=process.env.DADOS||path.join(__dirname,'dados-servidor.json');
+const APP=path.join(__dirname,'baba-evangelico.html');
+let banco={usuarios:[],estado:null,revisao:0,segredo:crypto.randomBytes(32).toString('hex')};
+try{banco=Object.assign(banco,JSON.parse(fs.readFileSync(ARQUIVO,'utf8')));}catch(e){}
+function gravar(){fs.mkdirSync(path.dirname(ARQUIVO),{recursive:true});const tmp=ARQUIVO+'.tmp';fs.writeFileSync(tmp,JSON.stringify(banco));fs.renameSync(tmp,ARQUIVO);}
+function hashSenha(senha,salt){return crypto.scryptSync(senha,salt,64).toString('hex');}
+function tokenDe(usuario){
+  const corpo=Buffer.from(JSON.stringify({nome:usuario.nome,papel:usuario.papel,
+    exp:Date.now()+7*24*3600*1000})).toString('base64url');
+  const assinatura=crypto.createHmac('sha256',banco.segredo).update(corpo).digest('base64url');
+  return corpo+'.'+assinatura;
+}
+function usuarioDoToken(req){
+  const cab=req.headers.authorization||'';
+  const token=cab.replace(/^Bearer /,'');
+  const partes=token.split('.');
+  if(partes.length!==2)return null;
+  const esperado=crypto.createHmac('sha256',banco.segredo).update(partes[0]).digest('base64url');
+  if(esperado!==partes[1])return null;
+  try{const dados=JSON.parse(Buffer.from(partes[0],'base64url').toString());
+    if(dados.exp<Date.now())return null;return dados;}catch(e){return null;}
+}
+function responder(res,status,objeto){
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type,Authorization',
+    'Access-Control-Allow-Methods':'GET,PUT,POST,OPTIONS'});
+  res.end(JSON.stringify(objeto));
+}
+function lerCorpo(req){return new Promise((resolve)=>{
+  let texto='';req.on('data',c=>texto+=c);req.on('end',()=>{
+    try{resolve(JSON.parse(texto||'{}'));}catch(e){resolve({});}});});}
+const manipulador=async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(req.method==='OPTIONS'){responder(res,200,{});return;}
+  if(url.pathname==='/'||url.pathname==='/baba-evangelico.html'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end(fs.readFileSync(APP));return;
+  }
+  if(url.pathname==='/manifest.webmanifest'){
+    res.writeHead(200,{'Content-Type':'application/manifest+json'});
+    res.end(JSON.stringify({name:'Baba Evangélico',short_name:'Baba',start_url:'/',
+      display:'standalone',background_color:'#f3f6f3',theme_color:'#14532d',icons:[]}));return;
+  }
+  if(url.pathname==='/sw.js'){
+    res.writeHead(200,{'Content-Type':'text/javascript'});
+    res.end("self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return caches.match('/');}));});"+
+      "self.addEventListener('install',function(e){e.waitUntil(caches.open('baba-v1').then(function(c){return c.add('/');}));});");return;
+  }
+  if(url.pathname==='/placar'){
+    const p=(banco.estado&&banco.estado.placarAoVivo)||{};
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'+
+      '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<meta http-equiv="refresh" content="15"><title>Placar ao vivo, Baba Evangélico</title></head>'+
+      '<body style="font-family:Arial;text-align:center;background:#14532d;color:#fff;padding:40px 16px">'+
+      '<h1>Baba Evangélico</h1><p style="font-size:1.2rem">Placar ao vivo</p>'+
+      '<p style="font-size:3rem;font-weight:bold">Bayern '+(p.bayern||0)+' x '+(p.borussia||0)+' Borussia</p>'+
+      ((p.eventos||[]).map(e=>'<p>'+String(e).replace(/</g,'&lt;')+'</p>').join(''))+
+      '<p>Atualiza sozinho a cada 15 segundos.</p></body></html>');return;
+  }
+  
+  if(url.pathname.startsWith('/votar/')){
+    const codigo=decodeURIComponent(url.pathname.slice(7));
+    const votacao=banco.estado&&banco.estado.votacaoAtual;
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    if(!votacao||votacao.codigo!==codigo||!votacao.aberta){
+      res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Votação</title></head><body style="font-family:Arial;text-align:center;padding:40px 16px"><h1>Baba Evangélico</h1><p>Esta votação não está aberta.</p></body></html>');return;
+    }
+    const socios=(banco.estado.socios||[]);
+    const nome=id=>{const s=socios.find(x=>x.id===id);return s?s.nome:id;};
+    const opcoes=ids=>ids.map(id=>'<option value="'+id+'">'+nome(id).replace(/</g,'&lt;')+'</option>').join('');
+    res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Melhor do baba</title></head>'+
+      '<body style="font-family:Arial;max-width:520px;margin:32px auto;padding:0 16px;background:#f3f6f3">'+
+      '<h1 style="color:#14532d">Votação do baba</h1><p>Baba de '+votacao.data+'. Só vota quem foi ao baba neste dia, um voto por pessoa. Dê as notas nos jogadores, nos goleiros e na arbitragem, e escolha o bola cheia e o bola murcha.</p>'+
+      '<label>Quem é você?<select id="votante" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.elegiveis)+'</select></label>'+
+      (votacao.modo==='notas'
+        ? '<div id="notas"></div>'
+        : '<label>Melhor do baba<select id="candidato" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.candidatos)+'</select></label>')+
+      '<label>Bola cheia do baba<select id="bola-cheia" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.candidatos)+'</select></label>'+
+      '<label>Bola murcha do baba<select id="bola-murcha" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.candidatos)+'</select></label>'+
+      '<button id="votar" style="width:100%;padding:14px;background:#14532d;color:#fff;border:0;border-radius:10px;font-size:1rem">Votar</button>'+
+      '<p id="msg"></p><script>'+
+      'var dados='+JSON.stringify({modo:votacao.modo||'melhor',escopo:votacao.escopo||'todos',
+        candidatos:votacao.candidatos,times:votacao.times||{},
+        nomes:Object.fromEntries(socios.map(x=>[x.id,x.nome]))})+';'+
+      'function candidatosDoVotante(){var v=document.getElementById("votante").value;'+
+      'return dados.candidatos.filter(function(id){if(id===v)return false;'+
+      'if(dados.escopo==="meu-time")return dados.times[id]===dados.times[v];'+
+      'if(dados.escopo==="adversario")return dados.times[id]!==dados.times[v];return true;});}'+
+      'function desenharNotas(){if(dados.modo!=="notas")return;'+
+      'document.getElementById("notas").innerHTML=candidatosDoVotante().map(function(id){'+
+      'return "<label>"+dados.nomes[id]+" nota de 0 a 10<input data-nota=\""+id+"\" type=\"number\" min=\"0\" max=\"10\" step=\"0.5\" style=\"width:100%;padding:12px;margin:8px 0 16px\"></label>";}).join("");}'+
+      'document.getElementById("votante").onchange=desenharNotas;desenharNotas();'+
+      'document.getElementById("votar").onclick=async function(){'+
+      'var corpo={codigo:"'+codigo+'",votanteId:document.getElementById("votante").value,bolaCheiaId:document.getElementById("bola-cheia").value,bolaMurchaId:document.getElementById("bola-murcha").value};'+
+      'if(dados.modo==="notas"){corpo.notas={};document.querySelectorAll("[data-nota]").forEach(function(i){if(i.value!=="")corpo.notas[i.dataset.nota]=Number(i.value);});}'+
+      'else corpo.candidatoId=document.getElementById("candidato").value;'+
+      'var r=await fetch("/api/votar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});'+
+      'var d=await r.json();document.getElementById("msg").textContent=r.ok?"Voto registrado. Deus abençoe!":(d.erro||"Não foi possível votar.");};'+
+      '</script></body></html>');return;
+  }
+  if(url.pathname==='/api/votar'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);
+    const votacao=banco.estado&&banco.estado.votacaoAtual;
+    if(!votacao||votacao.codigo!==corpo.codigo||!votacao.aberta){
+      responder(res,403,{erro:'Votação fechada.'});return;}
+    if(!votacao.elegiveis.includes(corpo.votanteId)){
+      responder(res,403,{erro:'Só vota quem foi ao baba neste dia.'});return;}
+    if(votacao.modo==='notas'){
+      if(!corpo.notas||!Object.keys(corpo.notas).length){
+        responder(res,400,{erro:'Dê nota para pelo menos um jogador.'});return;}
+      for(const [id,nota] of Object.entries(corpo.notas)){
+        if(!votacao.candidatos.includes(id)||nota<0||nota>10){
+          responder(res,400,{erro:'Nota inválida.'});return;}
+      }
+    }else if(!votacao.candidatos.includes(corpo.candidatoId)){
+      responder(res,400,{erro:'Candidato inválido.'});return;}
+    banco.estado.votosCraque=banco.estado.votosCraque||[];
+    if(banco.estado.votosCraque.some(v=>v.votacaoId===votacao.id&&v.votanteId===corpo.votanteId)){
+      responder(res,409,{erro:'Você já votou nesta votação.'});return;}
+    if(votacao.modo==='notas'){
+      for(const [id,nota] of Object.entries(corpo.notas)){
+        banco.estado.votosCraque.push({id:Date.now().toString(36)+id,votacaoId:votacao.id,
+          votanteId:corpo.votanteId,socioId:id,nota,data:votacao.data});
+      }
+    }else{
+      banco.estado.votosCraque.push({id:Date.now().toString(36),votacaoId:votacao.id,
+        votanteId:corpo.votanteId,socioId:corpo.candidatoId,data:votacao.data});
+    }
+    if(votacao.candidatos.includes(corpo.bolaCheiaId)){
+      banco.estado.votosCraque.push({id:Date.now().toString(36)+'cheia',votacaoId:votacao.id,
+        votanteId:corpo.votanteId,tipo:'bola-cheia',socioId:corpo.bolaCheiaId,data:votacao.data});}
+    if(votacao.candidatos.includes(corpo.bolaMurchaId)){
+      banco.estado.votosCraque.push({id:Date.now().toString(36)+'murcha',votacaoId:votacao.id,
+        votanteId:corpo.votanteId,tipo:'bola-murcha',socioId:corpo.bolaMurchaId,data:votacao.data});}
+    banco.revisao++;gravar();
+    responder(res,201,{ok:true});return;
+  }
+  
+
+  if(url.pathname.startsWith('/cadastro/')){
+    const codigo=decodeURIComponent(url.pathname.slice(10));
+    const cadastro=banco.estado&&banco.estado.cadastroAtual;
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    if(!cadastro||cadastro.codigo!==codigo||!cadastro.aberto){
+      res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadastro</title></head><body style="font-family:Arial;text-align:center;padding:40px 16px"><h1>Baba Evangélico</h1><p>O cadastro pelo link não está aberto. Fale com a diretoria.</p></body></html>');return;
+    }
+    const campos=[['nome','Nome completo'],['telefone','WhatsApp com DDD'],['nascimento','Data de nascimento'],
+      ['estadoCivil','Estado civil, solteiro ou casado'],['endereco','Endereço'],['igreja','Igreja que frequenta'],
+      ['pastor','Pastor'],['cargoIgreja','Cargo na igreja'],['funcaoIgreja','Função na igreja'],
+      ['timeTorce','Time que torce'],['posicao','Posição preferencial'],['posicoes','Outras posições, até três'],
+      ['numeroCamisa','Número da camisa'],['tamanhoCamisa','Tamanho da camisa, P M G GG'],
+      ['perna','Perna que chuta']];
+    res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadastro do sócio</title></head>'+
+      '<body style="font-family:Arial;max-width:560px;margin:24px auto;padding:0 16px;background:#fff8e6">'+
+      '<h1 style="color:#3a2c05">Baba Evangélico</h1><p>Preencha seus dados para a associação. Deus abençoe!</p>'+
+      campos.map(function(c){return '<label>'+c[1]+'<input id="'+c[0]+'" style="width:100%;padding:12px;margin:6px 0 14px;border-radius:10px;border:1px solid #ccc"></label>';}).join('')+
+      '<button id="enviar" style="width:100%;padding:15px;background:#f5c518;color:#111;border:0;border-radius:12px;font-size:1rem;font-weight:900">Enviar meu cadastro</button>'+
+      '<p id="msg"></p><script>'+
+      'document.getElementById("enviar").onclick=async function(){var dados={codigo:"'+codigo+'"};'+
+      JSON.stringify(campos.map(function(c){return c[0];}))+
+      '.forEach(function(id){dados[id]=document.getElementById(id).value;});'+
+      'var r=await fetch("/api/cadastro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(dados)});'+
+      'var d=await r.json();document.getElementById("msg").textContent=d.mensagem||d.erro||"";};'+
+      '</script></body></html>');return;
+  }
+  if(url.pathname==='/api/cadastro'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);
+    const estado=banco.estado||{};
+    const cadastro=estado.cadastroAtual;
+    if(!cadastro||cadastro.codigo!==corpo.codigo||!cadastro.aberto){
+      responder(res,403,{erro:'Cadastro pelo link não está aberto.'});return;}
+    if(!corpo.nome||!corpo.telefone){
+      responder(res,400,{erro:'Informe nome completo e WhatsApp.'});return;}
+    estado.socios=estado.socios||[];estado.filaQueda=estado.filaQueda||[];
+    const digitos=String(corpo.telefone).replace(/\D/g,'').replace(/^55/,'');
+    let socio=estado.socios.find(function(x){
+      return String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos;});
+    const dados={nome:corpo.nome,telefone:corpo.telefone,nascimento:corpo.nascimento||'',
+      estadoCivil:corpo.estadoCivil||'',endereco:corpo.endereco||'',igreja:corpo.igreja||'',
+      pastor:corpo.pastor||'',cargoIgreja:corpo.cargoIgreja||'',funcaoIgreja:corpo.funcaoIgreja||'',
+      timeTorce:corpo.timeTorce||'',posicao:corpo.posicao||'',posicoes:corpo.posicoes||'',
+      numeroCamisa:corpo.numeroCamisa||'',tamanhoCamisa:corpo.tamanhoCamisa||'',perna:corpo.perna||'',
+      ativo:true};
+    if(socio)Object.assign(socio,dados);
+    else{socio=Object.assign({id:'socio-'+Date.now()},dados);estado.socios.push(socio);
+      estado.filaQueda.unshift(socio.id);}
+    banco.estado=estado;banco.revisao++;gravar();
+    responder(res,201,{mensagem:'Cadastro recebido, '+socio.nome+'. Deus abençoe! A diretoria vai conferir seus dados.'});return;
+  }
+
+  if(url.pathname.startsWith('/assinar/')){
+    const codigo=decodeURIComponent(url.pathname.slice(9));
+    const assinatura=banco.estado&&banco.estado.assinaturaAtual;
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    if(!assinatura||assinatura.codigo!==codigo||!assinatura.aberta){
+      res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assinatura</title></head><body style="font-family:Arial;text-align:center;padding:40px 16px"><h1>Baba Evangélico</h1><p>A lista de assinatura não está aberta.</p></body></html>');return;
+    }
+    res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assinar o baba</title></head>'+
+      '<body style="font-family:Arial;max-width:520px;margin:32px auto;padding:0 16px;background:#f3f6f3">'+
+      '<h1 style="color:#14532d">Assinar o baba</h1><p>Baba de '+assinatura.data+'. Informe o WhatsApp cadastrado na associação para assinar a lista.</p>'+
+      '<label>Seu WhatsApp com DDD<input id="whatsapp" inputmode="tel" placeholder="73 99999-9999" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+
+      '<button id="assinar" style="width:100%;padding:14px;background:#14532d;color:#fff;border:0;border-radius:10px;font-size:1rem">Assinar a lista</button>'+
+      '<p id="msg"></p><script>'+
+      'document.getElementById("assinar").onclick=async function(){'+
+      'var r=await fetch("/api/assinar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value})});'+
+      'var d=await r.json();document.getElementById("msg").textContent=d.mensagem||d.erro||"";};'+
+      '</script></body></html>');return;
+  }
+  if(url.pathname==='/api/assinar'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);
+    const estado=banco.estado||{};
+    const assinatura=estado.assinaturaAtual;
+    if(!assinatura||assinatura.codigo!==corpo.codigo||!assinatura.aberta){
+      responder(res,403,{erro:'Lista de assinatura fechada.'});return;}
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(s=>
+      String(s.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos.length>=10);
+    if(!socio){
+      responder(res,404,{erro:'WhatsApp não encontrado no cadastro. Procure a diretoria para cadastrar seu número.'});return;}
+    assinatura.assinaturas=assinatura.assinaturas||[];
+    if(assinatura.assinaturas.includes(socio.id)){
+      responder(res,409,{erro:socio.nome+', você já assinou a lista deste baba.'});return;}
+    if(assinatura.assinaturas.length>=32){banco.estado.listaEspera=banco.estado.listaEspera||[];if(!banco.estado.listaEspera.includes(socio.id))banco.estado.listaEspera.push(socio.id);banco.revisao++;gravar();responder(res,201,{ok:true,espera:true,mensagem:socio.nome+', a lista encheu com 32. Você entrou na lista de espera e sobe se alguém desistir.'});return;}if(false){
+      responder(res,403,{erro:'Lista cheia: limite de 32 pessoas.'});return;}
+    const hoje=assinatura.data;
+    const impedidoMensalidade=estado.config&&estado.config.bloquearInadimplente!==false&&
+      (estado.mensalidades||[]).some(m=>m.socioId===socio.id&&!m.pagamento&&m.vencimento<hoje);
+    if(impedidoMensalidade){
+      responder(res,403,{erro:socio.nome+', você está impedido de assinar: mensalidade atrasada. Procure a tesouraria.'});return;}
+    const suspenso=(estado.sancoes||[]).some(s=>s.socioId===socio.id&&s.tipo==='Suspensão'&&
+      (!s.inicio||s.inicio<=hoje)&&(!s.fim||s.fim>=hoje));
+    if(suspenso){
+      responder(res,403,{erro:socio.nome+', você está suspenso por sanção disciplinar e não pode assinar.'});return;}
+    if(estado.config&&estado.config.travarNaoVotou&&estado.votacaoAtual&&hoje>estado.votacaoAtual.data){
+      const votou=(estado.votosCraque||[]).some(v=>v.votacaoId===estado.votacaoAtual.id&&v.votanteId===socio.id);
+      if(estado.votacaoAtual.elegiveis.includes(socio.id)&&!votou){
+        responder(res,403,{erro:socio.nome+', você não votou no melhor do baba anterior. Faça a votação para poder assinar.'});return;}
+    }
+    assinatura.assinaturas.push(socio.id);
+    banco.revisao++;gravar();
+    const posicao=assinatura.assinaturas.length+(assinatura.assinaturas.length>20?2:0);
+    responder(res,201,{mensagem:'Assinatura registrada, '+socio.nome+'. Você é o '+posicao+'º da lista. Deus abençoe!'});return;
+  }
+  if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
+  if(url.pathname==='/api/registro'&&req.method==='POST'){
+    if(banco.usuarios.length){responder(res,403,{erro:'Já existe usuário. Peça ao presidente para criar o seu.'});return;}
+    const corpo=await lerCorpo(req);
+    if(!corpo.nome||!corpo.senha){responder(res,400,{erro:'Informe nome e senha.'});return;}
+    const salt=crypto.randomBytes(16).toString('hex');
+    const usuario={nome:corpo.nome,papel:'presidente',salt,hash:hashSenha(corpo.senha,salt)};
+    banco.usuarios.push(usuario);gravar();
+    responder(res,201,{token:tokenDe(usuario),usuario:{nome:usuario.nome,papel:usuario.papel}});return;
+  }
+  if(url.pathname==='/api/login'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);
+    const usuario=banco.usuarios.find(u=>u.nome===corpo.nome);
+    if(!usuario||hashSenha(corpo.senha||'',usuario.salt)!==usuario.hash){
+      responder(res,401,{erro:'Nome ou senha inválidos.'});return;}
+    responder(res,200,{token:tokenDe(usuario),usuario:{nome:usuario.nome,papel:usuario.papel}});return;
+  }
+  const autenticado=usuarioDoToken(req);
+  if(!autenticado){responder(res,401,{erro:'Faça login.'});return;}
+  if(url.pathname==='/api/usuarios'&&req.method==='GET'){
+    responder(res,200,{usuarios:banco.usuarios.map(u=>({nome:u.nome,papel:u.papel}))});return;
+  }
+  if(url.pathname==='/api/usuarios'&&req.method==='POST'){
+    if(autenticado.papel!=='presidente'){responder(res,403,{erro:'Só o presidente cria usuários.'});return;}
+    const corpo=await lerCorpo(req);
+    if(!corpo.nome||!corpo.senha){responder(res,400,{erro:'Informe nome e senha.'});return;}
+    if(banco.usuarios.some(u=>u.nome===corpo.nome)){responder(res,409,{erro:'Usuário já existe.'});return;}
+    const salt=crypto.randomBytes(16).toString('hex');
+    banco.usuarios.push({nome:corpo.nome,
+      papel:['presidente','tesoureiro','secretario'].includes(corpo.papel)?corpo.papel:'secretario',
+      salt,hash:hashSenha(corpo.senha,salt)});
+    gravar();responder(res,201,{ok:true});return;
+  }
+  if(url.pathname==='/api/estado'&&req.method==='GET'){
+    responder(res,200,{estado:banco.estado,revisao:banco.revisao});return;
+  }
+  if(url.pathname==='/api/estado'&&req.method==='PUT'){
+    const corpo=await lerCorpo(req);
+    if(banco.estado&&corpo.revisaoBase!==banco.revisao){
+      responder(res,409,{erro:'Conflito: outro aparelho atualizou os dados.'});return;}
+    banco.estado=corpo.estado;banco.revisao++;gravar();
+    responder(res,200,{revisao:banco.revisao});return;
+  }
+  responder(res,404,{erro:'Não encontrado.'});
+};
+let servidor;
+if(process.env.CERT&&process.env.CHAVE){
+  servidor=https.createServer({cert:fs.readFileSync(process.env.CERT),
+    key:fs.readFileSync(process.env.CHAVE)},manipulador);
+}else servidor=http.createServer(manipulador);
+servidor.listen(PORTA,()=>{
+  console.log('Baba Evangélico no ar: '+(process.env.CERT?'https':'http')+'://localhost:'+PORTA);
+  console.log('Placar ao vivo: /placar');
+});
