@@ -346,6 +346,13 @@ const manipulador=async(req,res)=>{
     const golsSocio=(estado.partidas||[]).flatMap(p=>(p.golsDetalhe||[]).filter(g=>g.autorId===socio.id).map(g=>g.tipo));
     const assistSocio=(estado.partidas||[]).flatMap(p=>(p.golsDetalhe||[]).filter(g=>g.assistenciaId===socio.id));
     html+='<h3>Meus selos, missões e gols</h3><p><strong>Missões cumpridas:</strong> '+(missoesSocio.length?missoesSocio.map(m=>m.missao).join(', '):'nenhuma missão confirmada ainda')+'.</p><p><strong>Gols detalhados:</strong> '+golsSocio.length+' gol(s)'+(golsSocio.length?' ('+golsSocio.join(', ')+')':'')+'. <strong>Assistências:</strong> '+assistSocio.length+'.</p>';
+    const negativos=[];
+    if(amarelos>=5)negativos.push('Rei do cartão amarelo');
+    if(vermelhos>=3)negativos.push('Vermelho garantido');
+    if(devendo>=3)negativos.push('Caloteiro');
+    if(derrotas>=10)negativos.push('Dormiu na marcação');
+    if(partidas.length>=10&&gols===0&&assistencias===0)negativos.push('Atacante sumido');
+    html+='<h3>Meus selos de resenha</h3><p>'+(negativos.length?negativos.join(', '):'Nenhum selo de resenha ainda. Continue assim.')+'</p><p>Selos de resenha não tiram talento, são só brincadeira da associação.</p>';
     html+='<h3>Meu progresso e conquistas</h3><p>Presença em '+partidas.length+' baba(s), '+pontos+' ponto(s), saldo de talentos no Banco de Talentos acima.</p><p><strong>Selos:</strong> '+(conquistas.join(', ')||'continue participando para conquistar selos')+'.</p>';
     html+='<h3>Caixinha de feedback do baba</h3><p>Conte para a diretoria alguma situação que aconteceu no campo.</p><textarea id="feedback-baba" style="width:100%;min-height:90px;padding:12px;border-radius:12px" placeholder="Escreva seu feedback"></textarea><label><input type="checkbox" id="feedback-anonimo"> Enviar como ouvidoria anônima</label><button id="enviar-feedback" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin-top:8px">Enviar feedback para a diretoria</button>';
     html+='<script>document.getElementById("enviar-feedback").onclick=async function(){var r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",mensagem:document.getElementById("feedback-baba").value,anonimo:document.getElementById("feedback-anonimo").checked})});var d=await r.json();alert(d.mensagem||d.erro||"");};<\/script>';
