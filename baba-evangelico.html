@@ -528,14 +528,14 @@ function totaisCaixa(lista){
 function avisosCobrancaWhatsApp(){
   var hoje=hojeISO();
   var devedores=estado.socios.filter(function(s){return s.ativo!==false&&socioImpedido(s.id,hoje);});
-  var grupo='Baba Evangélico, aviso da tesouraria: quem estiver com mensalidade em aberto, procure a tesouraria para regularizar antes da assinatura de quinta às 22h. Sócio com mensalidade atrasada fica impedido de assinar. Deus abençoe!';
+  var grupo='Baba Evangélico, aviso da tesouraria: '+(devedores.length?devedores.map(function(x){return x.nome;}).join(', ')+', procurem a tesouraria para regularizar a mensalidade em aberto antes da assinatura de quinta às 22h.':'quem estiver com mensalidade em aberto, procure a tesouraria para regularizar antes da assinatura de quinta às 22h.')+' Sócio com mensalidade atrasada fica impedido de assinar. Deus abençoe!';
   var lista=devedores.map(function(s){
     var msg='Olá '+s.nome+', aviso da tesouraria do Baba Evangélico: sua mensalidade está em aberto. Regularize para não ficar impedido de assinar o baba de sexta. Qualquer dúvida, fale com a diretoria. Deus abençoe!';
     return '<p><strong>'+esc(s.nome)+'</strong> '+(s.telefone?
     '<a target="_blank" href="'+linkWhatsApp(s.telefone,msg)+'">Cobrar no WhatsApp cadastrado</a>':
     '<span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
   abrirModal('<h3 style="margin-top:0">Avisos de cobrança</h3>'+
-  '<p>'+devedores.length+' sócio(s) com mensalidade atrasada. Cobrança individual vai só para o WhatsApp cadastrado de cada um. No grupo vai aviso geral, sem expor nomes.</p>'+
+  '<p>'+devedores.length+' sócio(s) com mensalidade atrasada. Cobrança individual vai só para o WhatsApp cadastrado de cada um. No grupo, a mensagem pronta cita os nomes dos devedores para procurarem a tesouraria, como você escolheu.</p>'+
   lista+'<label>Mensagem do grupo<textarea id="cobranca-grupo" rows="3">'+esc(grupo)+'</textarea></label><div class="acoes"><button type="button" class="btn" id="copiar-cobranca-grupo">Copiar mensagem do grupo</button><a class="btn secundario" target="_blank" href="'+esc(estado.config.linkGrupoWhatsApp||'https://chat.whatsapp.com/HqzCig3EGB90eHXVUJmdj8?s=cl&p=a&iam=2')+'">Abrir grupo</a></div>');document.getElementById('copiar-cobranca-grupo').addEventListener('click',function(){var t=document.getElementById('cobranca-grupo');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value);alert('Mensagem copiada. Abra o grupo e cole.');});
 }
 
