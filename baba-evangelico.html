@@ -987,12 +987,12 @@ function telaSocios(){
   return '<h2>Sócios</h2><p class="sub">'+estado.socios.length+' cadastrado(s). Toque no nome para ver a ficha com estatísticas completas.</p>'+
   '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
-  '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
+  '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Situação</th><th>Camisa</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
       return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+(s.ativo!==false?(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?' <span class="badge vermelho" style="font-size:.68rem;padding:2px 6px">impedido</span>':' <span class="badge verde" style="font-size:.68rem;padding:2px 6px">em dia</span>'):'')+
       (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+(s.isentoMensalidade?' <span class="badge">isento de mensalidade</span>':'')+
       (sancaoAtiva(s.id)?' <span class="badge vermelho">suspenso</span>':'')+
-      (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td>'+
+      (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td><td style="text-align:center;font-size:1.1rem">'+(s.ativo===false?'⚪':(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?'🔴':'🟢'))+'</td><td style="text-align:center"><strong>'+esc(s.numeroCamisa||'')+'</strong></td>'+
       '<td>'+esc(s.igreja||'')+'</td><td>'+(s.nascimento?idadeDe(s.nascimento):(s.idade||''))+'</td><td>'+esc(s.posicao||'')+'</td>'+
       '<td>'+esc(s.timeTorce||'')+'</td><td>'+e.jogos+'</td><td>'+e.vitorias+'</td><td>'+e.gols+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
