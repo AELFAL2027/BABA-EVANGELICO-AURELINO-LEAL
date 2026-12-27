@@ -1890,13 +1890,14 @@ function rankingPeriodo(ano){
  });
  return Object.values(mapa).sort(function(a,b){return b.pontos-a.pontos||b.v-a.v||b.gols-a.gols;});
 }
+function ligarRankingsExtra(){var el=document.getElementById('ano-ranking');if(el)el.addEventListener('change',function(){window.__anoRanking=this.value;render();});}
 function htmlRankingAnualHistorico(){
- var ano=new Date().getFullYear(),anual=rankingPeriodo(ano),hist=rankingPeriodo(null);
+ var anos=[...new Set((estado.partidas||[]).map(function(x){return String(x.data||'').slice(0,4);}).filter(Boolean))].sort().reverse();var ano=window.__anoRanking||anos[0]||new Date().getFullYear(),anual=rankingPeriodo(ano),hist=rankingPeriodo(null);
  function tab(titulo,lista){return '<div class="painel"><h3>'+titulo+'</h3><table><thead><tr><th>#</th><th>Sócio</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Gols</th></tr></thead><tbody>'+lista.slice(0,20).map(function(m,i){return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(m.s.nome)+'</strong></td><td>'+m.pontos+'</td><td>'+m.jogos+'</td><td>'+m.v+'</td><td>'+m.e+'</td><td>'+m.d+'</td><td>'+m.gols+'</td></tr>';}).join('')+'</tbody></table></div>';}
  var maisD=anual.slice().sort(function(a,b){return b.d-a.d;})[0],maisE=anual.slice().sort(function(a,b){return b.e-a.e;})[0];
  var menosFreq=anual.filter(function(m){return m.s.ativo!==false;}).sort(function(a,b){return a.jogos-b.jogos;})[0];
  var trofeus=[['🏆 Troféu Tribo de Judá','vencedor do ranking geral do ano',anual[0]],['🎡 Troféu Maior Roda Dura do Ano','quem perdeu mais partidas',maisD],['🤝 Troféu do Empatado','maior número de empates do ano',maisE],['🏮 Troféu Lanterna','pior no ranking do baba',anual[anual.length-1]],['🚶 Troféu Incircunciso','menor frequência no ano',menosFreq]];
- return tab('Ranking anual '+ano,anual)+tab('Ranking histórico, todos os anos do baba',hist)+
+ return '<div class="painel"><label>Ano do ranking anual <select id="ano-ranking">'+(anos.length?anos:[ano]).map(function(a){return '<option value="'+a+'"'+(String(a)===String(ano)?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label><p>Acabando o ano, começa um novo ranking anual. O histórico soma todos os anos do baba.</p></div>'+tab('Ranking anual do futebol '+ano,anual)+tab('Ranking histórico, todos os anos do baba',hist)+
  '<div class="painel"><h3>Troféus especiais do ano</h3>'+trofeus.map(function(t){return '<p>'+t[0]+', '+t[1]+': <strong>'+esc(t[2]?t[2].s.nome:'a definir')+'</strong></p>';}).join('')+
  '<p>👑 Troféu Filhos de Jacó, os 12 mais bem colocados no ranking anual: <strong>'+anual.slice(0,12).map(function(m){return esc(m.s.nome);}).join(', ')+'</strong></p></div>';
 }
