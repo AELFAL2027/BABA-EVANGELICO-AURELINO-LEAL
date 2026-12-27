@@ -359,7 +359,7 @@ h2{color:#3a2c05;text-shadow:0 2px 3px rgba(245,197,24,.45)}
 
 <style>
 td strong,label strong,.nome-socio{text-transform:uppercase;color:#050505;text-shadow:0 1px 0 rgba(255,215,0,.55),0 2px 3px rgba(0,0,0,.25);letter-spacing:.02em}
-.btn.pequeno{padding:5px 10px;font-size:.82rem;min-width:64px;text-align:center}
+.btn.pequeno{padding:3px 8px;font-size:.76rem;min-width:52px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 table td:last-child{white-space:nowrap;text-align:right}
 </style>
 </head>
@@ -3028,7 +3028,7 @@ function enviarCadastroWhatsAppHTML(){
   var link=(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo;
   var socios=estado.socios.filter(function(s){return s.ativo!==false&&s.telefone;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<div class="painel"><h3 style="margin-top:0">Enviar link de cadastro pelo WhatsApp</h3><p>Marque os sócios que vão receber. O link é geral, vale para todos, mas a mensagem vai individual com nome, login e senha de cada um.</p>'+
-  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'" class="btn pequeno">Enviar</a></label>';}).join('')+'</div>';
+  socios.map(function(s){return '<label style="display:grid;grid-template-columns:24px 1fr 64px;align-items:center;gap:14px;margin:6px 0"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> <strong>'+esc(s.nome)+'</strong> <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'" class="btn pequeno">Enviar</a></label>';}).join('')+'</div>';
 }
 
 function htmlCadastroLink(){
