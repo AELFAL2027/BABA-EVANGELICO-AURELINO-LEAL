@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baba Evangélico, Associação Evangélica de Futebol de Aurelino Leal</title>
 <meta name="theme-color" content="#111318">
 <style>
@@ -328,6 +328,27 @@ table td:first-child strong,table td:first-child a,table td{color:#111827;text-s
 .painel{border-radius:16px!important;box-shadow:0 14px 28px rgba(0,0,0,.35),0 0 0 1px rgba(245,197,66,.12)!important}
 .badge{border-radius:999px!important}
 h2{box-shadow:0 8px 18px rgba(0,0,0,.35),0 0 0 1px rgba(245,197,66,.25)}
+
+/* Reconstrucao mobile: design dark premium, bottom nav, hash, sem mudar regras */
+:root{--bg-app:#0b0f14;--painel-app:#161b22;--verde-app:#22c55e;--ouro-app:#f5c542;--ouro-escuro-app:#d4a017}
+body{background:var(--bg-app)!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media(min-width:700px){body{max-width:480px;margin:0 auto;box-shadow:0 0 0 1px rgba(245,197,66,.25),0 20px 60px rgba(0,0,0,.6)}}
+#tela{animation:telaEntra .22s ease}
+@keyframes telaEntra{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.painel{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn{min-height:44px}
+#barra-inferior{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);z-index:90;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(11,15,20,.92);backdrop-filter:blur(14px);border-top:1px solid rgba(245,197,66,.35)}
+#barra-inferior button{border:0;background:transparent;color:#c9d1d9;font-weight:800;font-size:.78rem;padding:8px 2px;border-radius:12px;cursor:pointer}
+#barra-inferior button.ativo{color:#1a1200;background:linear-gradient(160deg,#ffe08a,#f5c542 55%,#d4a017);transform:translateY(-4px);box-shadow:0 8px 18px rgba(245,197,66,.35);animation:pulsoAtivo 2s infinite}
+@keyframes pulsoAtivo{0%,100%{box-shadow:0 8px 18px rgba(245,197,66,.25)}50%{box-shadow:0 8px 24px rgba(245,197,66,.55)}}
+#folha-mais{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.65);display:none}
+#folha-mais.aberta{display:block}
+#folha-mais .folha{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);max-height:82vh;overflow:auto;background:#161b22;color:#e6edf3;border-radius:22px 22px 0 0;padding:18px;border-top:2px solid var(--ouro-app);animation:folhaSobe .25s ease}
+@keyframes folhaSobe{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+#folha-mais button{width:100%;text-align:left;margin:4px 0}
+#cabecalho-app{position:sticky;top:0;z-index:80;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:rgba(11,15,20,.94);backdrop-filter:blur(12px);color:#fff;border-bottom:1px solid rgba(245,197,66,.35)}
+#cabecalho-app .chip{background:linear-gradient(160deg,#ffe08a,#f5c542,#d4a017);color:#1a1200;font-weight:900;border-radius:999px;padding:6px 10px}
 </style>
 
 <style>
@@ -493,7 +514,38 @@ function telaSelos(){return '<h2>Selos</h2>'+editarSelosHTML()+'<p class="sub">S
 function telaMissoes(){return '<h2>Missões</h2><p class="sub">Missões mensais para ganhar talentos e confraternização.</p>'+htmlMissoesSinalizar()+painelMissoesHTML()+painelConfraternizacaoHTML();}
 function telaEnvios(){return '<h2>Envios, notificações e eleição</h2><p class="sub">Grupo do WhatsApp, notificações individuais, fila de lançamentos e eleição com chapas.</p>'+painelEnviosHTML()+painelNotificacoesGrupoHTML()+painelEleicaoHTML();}
 
-function render(){aplicarTelefonesConfirmados();garantirColaboradoresPadrao();gerarMensalidadesAutomaticas();ordenarAlfabetico();renderNav();var telas={painel:telaPainel,socios:telaSocios,'partida-dia':telaPartidaDia,partidas:telaPartidas,estatisticas:telaEstatisticas,rankings:telaRankings,igrejas:telaIgrejas,queda:telaQueda,premios:telaPremios,capitaes:telaCapitaes,associacao:telaAssociacao,historia:telaHistoria,disciplina:telaDisciplina,assistente:telaAssistente,gestao:telaGestao,evolucao:telaEvolucao,uniformes:telaUniformes,talentos:telaTalentos,selos:telaSelos,missoes:telaMissoes,envios:telaEnvios,financeiro:telaFinanceiro,colaboradores:telaColaboradores,extratos:telaExtratos,dados:telaDados};
+
+function montarNavegacaoMobile(){
+ if(document.getElementById('barra-inferior'))return;
+ var cab=document.createElement('div');cab.id='cabecalho-app';
+ cab.innerHTML='<strong>Baba Evangélico</strong><span id="titulo-tela-app"></span><span class="chip" id="chip-talentos">Talentos: 0</span>';
+ document.body.prepend(cab);
+ var barra=document.createElement('nav');barra.id='barra-inferior';
+ barra.innerHTML=[['painel','Painel'],['partida-dia','Partida'],['socios','Sócios'],['financeiro','Caixa'],['mais','Mais']].map(function(x){return '<button type="button" data-nav-mobile="'+x[0]+'">'+x[1]+'</button>';}).join('');
+ document.body.appendChild(barra);
+ var folha=document.createElement('div');folha.id='folha-mais';
+ var grupos=[['Baba',['partidas','estatisticas','queda','premios','rankings']],['Pessoas',['colaboradores','igrejas','capitaes']],['Financeiro',['extratos','talentos']],['Diretoria',['gestao','missoes','selos','evolucao','uniformes','disciplina','associacao','dados','envios','historia','assistente']]];
+ var mapa={};TELAS.forEach(function(t){mapa[t[0]]=t[1];});
+ folha.innerHTML='<div class="folha"><button type="button" class="btn secundario" id="fechar-mais">Fechar</button>'+grupos.map(function(g){return '<h3>'+g[0]+'</h3>'+g[1].map(function(id){return '<button type="button" class="btn secundario" data-nav-mobile="'+id+'">'+(mapa[id]||id)+'</button>';}).join('');}).join('')+'</div>';
+ document.body.appendChild(folha);
+ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-nav-mobile]');if(!b)return;var destino=b.dataset.navMobile;
+  if(destino==='mais'){folha.classList.add('aberta');return;}
+  folha.classList.remove('aberta');location.hash='#/'+destino;irPara(destino);});
+ document.getElementById('fechar-mais').addEventListener('click',function(){folha.classList.remove('aberta');});
+ folha.addEventListener('click',function(ev){if(ev.target===folha)folha.classList.remove('aberta');});
+ window.addEventListener('hashchange',function(){var destino=location.hash.replace('#/','');if(destino&&destino!==telaAtual&&TELAS.some(function(t){return t[0]===destino;}))irPara(destino);});
+ var inicial=location.hash.replace('#/','');if(inicial&&TELAS.some(function(t){return t[0]===inicial;}))telaAtual=inicial;
+}
+function atualizarNavegacaoMobile(){
+ montarNavegacaoMobile();
+ document.querySelectorAll('#barra-inferior [data-nav-mobile]').forEach(function(b){b.classList.toggle('ativo',b.dataset.navMobile===telaAtual);});
+ var mapa={};TELAS.forEach(function(t){mapa[t[0]]=t[1];});
+ var titulo=document.getElementById('titulo-tela-app');if(titulo)titulo.textContent=mapa[telaAtual]||'';
+ var chip=document.getElementById('chip-talentos');
+ if(chip){var eu=estado.socios.find(function(x){return x.nome==='Henrique';});chip.textContent='Talentos: '+(eu&&typeof saldoTalentos==='function'?saldoTalentos(eu.id):0);}
+}
+
+function render(){atualizarNavegacaoMobile();aplicarTelefonesConfirmados();garantirColaboradoresPadrao();gerarMensalidadesAutomaticas();ordenarAlfabetico();renderNav();var telas={painel:telaPainel,socios:telaSocios,'partida-dia':telaPartidaDia,partidas:telaPartidas,estatisticas:telaEstatisticas,rankings:telaRankings,igrejas:telaIgrejas,queda:telaQueda,premios:telaPremios,capitaes:telaCapitaes,associacao:telaAssociacao,historia:telaHistoria,disciplina:telaDisciplina,assistente:telaAssistente,gestao:telaGestao,evolucao:telaEvolucao,uniformes:telaUniformes,talentos:telaTalentos,selos:telaSelos,missoes:telaMissoes,envios:telaEnvios,financeiro:telaFinanceiro,colaboradores:telaColaboradores,extratos:telaExtratos,dados:telaDados};
 document.getElementById('tela').innerHTML=(telas[telaAtual]||telaPainel)();
 var ligadores={painel:ligarPainel,socios:ligarSocios,'partida-dia':ligarPartidaDia,partidas:ligarPartidas,estatisticas:ligarEstatisticas,rankings:ligarRankings,igrejas:ligarIgrejas,queda:ligarQueda,premios:ligarPremios,capitaes:ligarCapitaes,associacao:ligarAssociacao,historia:ligarHistoria,disciplina:ligarDisciplina,assistente:ligarAssistente,gestao:ligarGestao,evolucao:ligarEvolucao,uniformes:ligarUniformes,talentos:ligarTalentos,selos:ligarPainel,missoes:function(){ligarPainel();ligarMissoesExtra();},envios:ligarPainel,financeiro:ligarFinanceiro,colaboradores:function(){ligarColaboradores();ligarColaboradoresExtra();},extratos:ligarExtratos,dados:ligarDados};
 if(ligadores[telaAtual])ligadores[telaAtual]();}
