@@ -216,11 +216,9 @@ const manipulador=async(req,res)=>{
       ativo:true};
     if(socio&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
       responder(res,403,{erro:'Senha de 4 dígitos não confere para este WhatsApp. Procure a diretoria.'});return;}
-    if(socio)Object.assign(socio,dados);
-    else{socio=Object.assign({id:'socio-'+Date.now(),pinSocio:String(Math.floor(1000+Math.random()*9000))},dados);estado.socios.push(socio);
-      estado.filaQueda.unshift(socio.id);}
+    estado.cadastrosPendentes=estado.cadastrosPendentes||[];estado.cadastrosPendentes.push({id:'pend-'+Date.now(),socioId:socio?socio.id:'',dados:dados,data:new Date().toISOString(),status:'pendente'});
     banco.estado=estado;banco.revisao++;gravar();
-    responder(res,201,{mensagem:'Cadastro recebido, '+socio.nome+'. Sua senha de 4 dígitos é '+socio.pinSocio+'. Guarde para assinar e votar. Deus abençoe!'});return;
+    responder(res,201,{mensagem:'Cadastro recebido, '+dados.nome+'. Ele ficou pendente de aprovação da diretoria. Deus abençoe!'});return;
   }
 
   if(url.pathname.startsWith('/assinar/')){
