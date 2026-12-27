@@ -3927,13 +3927,15 @@ function reverterColaboradorMensalidade(c){
   estado.caixa.push({id:uid(),data:hojeISO(),tipo:'saida',categoria:c.funcao,
     descricao:'Trabalho de '+c.funcao.toLowerCase()+': '+c.nome+', revertido em mensalidade',
     valor:valor,colaboradorId:c.id});
-  estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Mensalidade',
-    descricao:'Mensalidade de '+socio.nome+', paga com trabalho de '+c.funcao.toLowerCase(),
-    valor:valor});
+  var abatido=valor-restante;
+  if(abatido>0)estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Mensalidade',
+    descricao:'Abatimento de mensalidade de '+socio.nome+', pago com trabalho de '+c.funcao.toLowerCase()+
+    (restante>0?', saldo de '+fmtMoeda(restante)+' guardado para o mês subsequente':''),
+    valor:abatido});
   salvar();render();
   alert('Reversão feita para '+socio.nome+': '+fmtMoeda(valor)+
     (quitadas.length?', quitando '+quitadas.length+' mensalidade(s)':'')+
-    (restante>0?', com '+fmtMoeda(restante)+' de crédito para as próximas mensalidades':'')+'.');
+    (restante>0?', com saldo de '+fmtMoeda(restante)+' para o mês subsequente':'')+'.');
 }
 
 /* ================= Disciplina, multas e comissão ================= */
