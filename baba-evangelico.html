@@ -3676,9 +3676,36 @@ function exigirLoginDiretoria(){
   abrirModal('<h3 style="margin-top:0">Baba Evangélico, login da diretoria</h3>'+
   '<p>Este aplicativo é da diretoria da associação. Entre com nome e senha cadastrados. Sócio usa os links próprios de cadastro, assinatura e votação.</p>'+
   '<div class="grade">'+campo('Nome','login-nome','')+campo('Senha','login-senha','','password')+'</div>'+
-  '<div class="acoes"><button type="button" class="btn" id="login-entrar">Entrar</button></div>'+
+  '<div class="acoes"><button type="button" class="btn" id="login-entrar">Entrar</button>'+
+  '<button type="button" class="btn secundario" id="login-primeiro">Primeiro acesso, cadastrar usuário</button>'+
+  '<button type="button" class="btn secundario" id="login-reset">Esqueci a senha, recuperar acesso</button></div>'+
   '<p id="login-erro" style="color:#b91c1c"></p>');
-  document.getElementById('login-entrar').addEventListener('click',function(){
+  
+  function autenticarDiretoria(rota){
+    fetch(location.origin+rota,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({nome:valorCampo('login-nome').trim(),
+        senha:document.getElementById('login-senha').value})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.erro||'Não foi possível entrar.');return d;});})
+    .then(function(dados){
+      syncBaba.token=dados.token;syncBaba.usuario=dados.usuario;syncBaba.servidor=location.origin;
+      localStorage.setItem('baba-token',dados.token);
+      localStorage.setItem('baba-servidor',location.origin);
+      localStorage.setItem('baba-usuario',JSON.stringify(dados.usuario));
+      fecharModal();baixarSyncBaba();render();})
+    .catch(function(erro){document.getElementById('login-erro').textContent=erro.message;});
+  }
+  document.getElementById('login-primeiro').addEventListener('click',function(){autenticarDiretoria('/api/registro');});
+  document.getElementById('login-reset').addEventListener('click',function(){
+    var chave=prompt('Informe a chave de recuperação cadastrada no Render em RESET_DIRETORIA. Se ainda não cadastrou, crie essa variável no Render, aguarde o deploy e tente de novo.');
+    if(!chave)return;
+    fetch(location.origin+'/api/reset-diretoria',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chave:chave})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.erro||'Reset não aceito.');return d;});})
+    .then(function(d){document.getElementById('login-erro').textContent=d.mensagem+' Agora toque em Primeiro acesso, cadastrar usuário.';})
+    .catch(function(erro){document.getElementById('login-erro').textContent=erro.message;});
+  });
+
+  document.getElementById('login-entrar').addEventListener('click',function(){autenticarDiretoria('/api/login');return;
     fetch(location.origin+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({nome:valorCampo('login-nome'),
         senha:document.getElementById('login-senha').value})})

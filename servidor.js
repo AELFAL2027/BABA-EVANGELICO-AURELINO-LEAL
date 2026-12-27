@@ -352,9 +352,9 @@ const manipulador=async(req,res)=>{
   }
   if(url.pathname==='/api/login'&&req.method==='POST'){
     const corpo=await lerCorpo(req);
-    const usuario=banco.usuarios.find(u=>u.nome===corpo.nome);
+    const nomeBusca=String(corpo.nome||'').trim().toLowerCase();const usuario=banco.usuarios.find(u=>String(u.nome).trim().toLowerCase()===nomeBusca);
     if(!usuario||hashSenha(corpo.senha||'',usuario.salt)!==usuario.hash){
-      responder(res,401,{erro:'Nome ou senha inválidos.'});return;}
+      responder(res,401,{erro:banco.usuarios.length?'Nome ou senha inválidos. Confira maiúsculas e espaços.':'Nenhum usuário cadastrado neste servidor. Use Primeiro acesso para criar o usuário da diretoria.'});return;}
     responder(res,200,{token:tokenDe(usuario),usuario:{nome:usuario.nome,papel:usuario.papel}});return;
   }
   const autenticado=usuarioDoToken(req);
