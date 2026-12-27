@@ -478,7 +478,7 @@ function telaSelos(){return '<h2>Selos</h2>'+editarSelosHTML()+'<p class="sub">S
 function telaMissoes(){return '<h2>Missões</h2><p class="sub">Missões mensais para ganhar talentos e confraternização.</p>'+painelMissoesHTML()+painelConfraternizacaoHTML();}
 function telaEnvios(){return '<h2>Envios, notificações e eleição</h2><p class="sub">Grupo do WhatsApp, notificações individuais, fila de lançamentos e eleição com chapas.</p>'+painelEnviosHTML()+painelNotificacoesGrupoHTML()+painelEleicaoHTML();}
 
-function render(){aplicarTelefonesConfirmados();ordenarAlfabetico();renderNav();var telas={painel:telaPainel,socios:telaSocios,'partida-dia':telaPartidaDia,partidas:telaPartidas,estatisticas:telaEstatisticas,rankings:telaRankings,igrejas:telaIgrejas,queda:telaQueda,premios:telaPremios,capitaes:telaCapitaes,associacao:telaAssociacao,historia:telaHistoria,disciplina:telaDisciplina,assistente:telaAssistente,gestao:telaGestao,evolucao:telaEvolucao,uniformes:telaUniformes,talentos:telaTalentos,selos:telaSelos,missoes:telaMissoes,envios:telaEnvios,financeiro:telaFinanceiro,colaboradores:telaColaboradores,extratos:telaExtratos,dados:telaDados};
+function render(){aplicarTelefonesConfirmados();gerarMensalidadesAutomaticas();ordenarAlfabetico();renderNav();var telas={painel:telaPainel,socios:telaSocios,'partida-dia':telaPartidaDia,partidas:telaPartidas,estatisticas:telaEstatisticas,rankings:telaRankings,igrejas:telaIgrejas,queda:telaQueda,premios:telaPremios,capitaes:telaCapitaes,associacao:telaAssociacao,historia:telaHistoria,disciplina:telaDisciplina,assistente:telaAssistente,gestao:telaGestao,evolucao:telaEvolucao,uniformes:telaUniformes,talentos:telaTalentos,selos:telaSelos,missoes:telaMissoes,envios:telaEnvios,financeiro:telaFinanceiro,colaboradores:telaColaboradores,extratos:telaExtratos,dados:telaDados};
 document.getElementById('tela').innerHTML=(telas[telaAtual]||telaPainel)();
 var ligadores={painel:ligarPainel,socios:ligarSocios,'partida-dia':ligarPartidaDia,partidas:ligarPartidas,estatisticas:ligarEstatisticas,rankings:ligarRankings,igrejas:ligarIgrejas,queda:ligarQueda,premios:ligarPremios,capitaes:ligarCapitaes,associacao:ligarAssociacao,historia:ligarHistoria,disciplina:ligarDisciplina,assistente:ligarAssistente,gestao:ligarGestao,evolucao:ligarEvolucao,uniformes:ligarUniformes,talentos:ligarTalentos,selos:ligarPainel,missoes:ligarPainel,envios:ligarPainel,financeiro:ligarFinanceiro,colaboradores:ligarColaboradores,extratos:ligarExtratos,dados:ligarDados};
 if(ligadores[telaAtual])ligadores[telaAtual]();}
@@ -1410,6 +1410,31 @@ function ligarPagamentosPendentesSocios(){
  document.querySelectorAll('[data-pendente-divida]').forEach(function(b){b.addEventListener('click',function(){var d=estado.dividas.find(function(x){return x.id===b.dataset.pendenteDivida;});var so=socioPorId(d.socioId);d.paga=true;d.pagamento=hojeISO();estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Multa ou punição',descricao:(d.tipo||'Punição')+' de '+(so?so.nome:''),valor:Number(d.valor)||0,dividaId:d.id,socioId:d.socioId});salvar();render();});});
 }
 
+
+function gerarMensalidadesAutomaticas(){
+ var mes=hojeISO().slice(0,7),dia=String(estado.config.diaVencimento||10).padStart(2,'0');
+ estado.mensalidades=estado.mensalidades||[];
+ estado.socios.filter(function(x){return x.ativo!==false&&!x.isentoMensalidade;}).forEach(function(x){
+  if(!estado.mensalidades.some(function(m){return m.socioId===x.id&&m.competencia===mes;}))
+   estado.mensalidades.push({id:uid(),socioId:x.id,competencia:mes,vencimento:mes+'-'+dia,valor:Number(estado.config.mensalidade)||30,pagamento:''});
+ });
+}
+function gerarDespesasEscala(e){
+ estado.despesasPendentes=estado.despesasPendentes||[];
+ [['juiz',e.juiz],['bandeirinha',e.b1],['bandeirinha',e.b2],['goleiro',e.goleiro],['gandula',e.gandula]].forEach(function(par){
+  if(!par[1])return;var c=estado.colaboradores.find(function(x){return x.id===par[1];});if(!c)return;
+  var ref=e.id+'-'+par[0]+'-'+par[1];
+  if(!estado.despesasPendentes.some(function(d){return d.referencia===ref;}))
+   estado.despesasPendentes.push({id:uid(),referencia:ref,data:e.data,colaboradorId:c.id,funcao:c.funcao,descricao:'Pagamento '+c.funcao+' '+c.nome+' baba '+e.data,valor:Number(c.valorDiaria)||0,pago:false});
+ });
+}
+function htmlDespesasPendentes(){
+ var lista=(estado.despesasPendentes||[]).filter(function(d){return !d.pago;});
+ if(!lista.length)return '';
+ return '<div class="painel"><h3 style="margin-top:0">Despesas da escala, checklist de pagamento</h3>'+lista.map(function(d){return '<label style="display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;margin:6px 0"><input type="checkbox" data-despesa-pagar="'+d.id+'" style="width:auto"><span>'+esc(d.descricao)+' · '+fmtMoeda(d.valor)+'</span><strong>A pagar</strong></label>';}).join('')+'</div>';
+}
+function ligarDespesasPendentes(){document.querySelectorAll('[data-despesa-pagar]').forEach(function(ch){ch.addEventListener('change',function(){var d=estado.despesasPendentes.find(function(x){return x.id===ch.dataset.despesaPagar;});if(!d||!ch.checked)return;d.pago=true;d.pagamento=hojeISO();estado.caixa.push({id:uid(),data:hojeISO(),tipo:'saida',categoria:d.funcao,descricao:d.descricao,valor:d.valor,colaboradorId:d.colaboradorId});salvar();render();});});}
+
 function telaFinanceiro(){
   var mes=window.__mesFinanceiro||hojeISO().slice(0,7);
   var lista=estado.caixa.filter(function(l){return l.data.slice(0,7)===mes;})
@@ -1428,7 +1453,7 @@ function telaFinanceiro(){
       '<td>'+esc(l.categoria)+'</td><td>'+esc(l.descricao)+'</td><td>'+fmtMoeda(l.valor)+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-editar-lancamento="'+l.id+'">Editar</button> '+
       '<button type="button" class="btn secundario pequeno" data-excluir-lancamento="'+l.id+'">Excluir</button></td></tr>';}).join('')+
-    '</tbody></table>':'<p class="vazio">Nenhum lançamento neste mês.</p>')+'</div>'+htmlPagamentosPendentesSocios()+htmlSituacaoMensalidades();
+    '</tbody></table>':'<p class="vazio">Nenhum lançamento neste mês.</p>')+'</div>'+htmlPagamentosPendentesSocios()+htmlDespesasPendentes()+htmlSituacaoMensalidades();
 }
 function htmlSituacaoMensalidades(){
   var ano=window.__anoSituacao||hojeISO().slice(0,4);
@@ -1465,7 +1490,7 @@ function htmlSituacaoMensalidades(){
       '<td>'+(qtdDevendo?'<span class="badge vermelho">'+qtdDevendo+' mês(es)</span>':'<span class="badge verde">em dia</span>')+'</td></tr>';
   }).join('')+'</tbody></table></div></div>';
 }
-function ligarFinanceiro(){ligarPagamentosPendentesSocios();
+function ligarFinanceiro(){ligarPagamentosPendentesSocios();ligarDespesasPendentes();
   document.getElementById('novo-lancamento').addEventListener('click',function(){modalLancamento(null);});
   var irRelatorios=document.getElementById('ir-relatorios');
   if(irRelatorios)irRelatorios.addEventListener('click',function(){irPara('extratos');});
@@ -3961,10 +3986,9 @@ function ligarAssociacao(){
     estado.eventos.push({id:uid(),nome:valorCampo('ev-nome'),data:valorCampo('ev-data')||hojeISO(),local:valorCampo('ev-local')});
     salvar();render();});
   document.getElementById('arb-salvar').addEventListener('click',function(){
-    estado.escalaArbitragem.push({id:uid(),data:valorCampo('arb-data')||hojeISO(),
+    var escalaNova={id:uid(),data:valorCampo('arb-data')||hojeISO(),
       juiz:valorCampo('arb-juiz'),b1:valorCampo('arb-b1'),b2:valorCampo('arb-b2'),
-      goleiro:valorCampo('arb-goleiro'),gandula:valorCampo('arb-gandula')});
-    salvar();render();});
+      goleiro:valorCampo('arb-goleiro'),gandula:valorCampo('arb-gandula')};estado.escalaArbitragem.push(escalaNova);gerarDespesasEscala(escalaNova);salvar();render();});
   document.getElementById('pix-gerar').addEventListener('click',function(){
     var s=socioPorId(valorCampo('pix-socio'));
     if(!estado.config.pixChave){alert('Cadastre a chave Pix em Dados e backup.');return;}
