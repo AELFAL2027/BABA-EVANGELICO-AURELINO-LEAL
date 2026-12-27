@@ -333,6 +333,8 @@ const manipulador=async(req,res)=>{
       '<div style="background:#333;border-radius:999px;height:14px;margin:8px 0"><div style="background:#f5c518;height:14px;border-radius:999px;width:'+percentual+'%"></div></div>'+
       (saldoTalentos>=b[2]?'<button data-pedir-beneficio="'+b[0]+'" style="width:100%;padding:12px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900">Pedir este benefício</button>':'<span>Faltam '+(b[2]-saldoTalentos)+' talentos.</span>')+'</div>';
     });
+    html+='<h3>Caixinha de feedback do baba</h3><p>Conte para a diretoria alguma situação que aconteceu no campo.</p><textarea id="feedback-baba" style="width:100%;min-height:90px;padding:12px;border-radius:12px" placeholder="Escreva seu feedback"></textarea><button id="enviar-feedback" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin-top:8px">Enviar feedback para a diretoria</button>';
+    html+='<script>document.getElementById("enviar-feedback").onclick=async function(){var r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",mensagem:document.getElementById("feedback-baba").value})});var d=await r.json();alert(d.mensagem||d.erro||"");};<\/script>';
     html+='<script>document.querySelectorAll("[data-pedir-beneficio]").forEach(function(botao){botao.onclick=async function(){var r=await fetch("/api/pedir-talento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",tipo:botao.dataset.pedirBeneficio})});var d=await r.json();alert(d.mensagem||d.erro||"");};});<\/script>';
 
     html+='<p><strong>Meu histórico:</strong> '+partidas.length+' jogo(s), '+vitorias+' vitória(s), '+empates+' empate(s), '+derrotas+' derrota(s), '+pontos+' ponto(s), '+gols+' gol(s), '+assistencias+' assistência(s), '+amarelos+' amarelo(s), '+vermelhos+' vermelho(s).</p>';
@@ -401,6 +403,21 @@ const manipulador=async(req,res)=>{
     estado.pedidosTalentos.push({id:Date.now().toString(36),socioId:socio.id,tipo:corpo.tipo,custo,data:new Date().toISOString().slice(0,10),situacao});
     banco.revisao++;gravar();
     responder(res,201,{mensagem:situacao==='fila de espera'?'Limite deste mês atingido. Seu pedido entrou na fila de espera.':'Pedido enviado para aprovação da diretoria.'});return;
+  }
+
+  
+  if(url.pathname==='/api/feedback'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(x=>String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos);
+    if(!socio){responder(res,404,{erro:'WhatsApp não encontrado.'});return;}
+    const reconhecido=dispositivoValido(socio,corpo.dispositivo);
+    if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){responder(res,403,{erro:'Senha de 4 dígitos não confere.'});return;}
+    if(!String(corpo.mensagem||'').trim()){responder(res,400,{erro:'Escreva o feedback.'});return;}
+    estado.feedbacks=estado.feedbacks||[];
+    estado.feedbacks.push({id:Date.now().toString(36),socioId:socio.id,data:new Date().toISOString().slice(0,10),mensagem:String(corpo.mensagem).trim()});
+    banco.revisao++;gravar();
+    responder(res,201,{mensagem:'Feedback enviado para a diretoria. Obrigado.'});return;
   }
 
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
