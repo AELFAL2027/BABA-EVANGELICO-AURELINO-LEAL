@@ -600,12 +600,12 @@ function painelConfraternizacaoHTML(){
 function painelMissoesHTML(){
   estado.missoes=estado.missoes||[];
   var missoes=[
-  ['Visitar 2 igrejas neste mês',15],['Trazer 1 visitante para o baba ou para a palavra',10],['Fazer oração ou palavra 2 vezes no mês',10],
-  ['Assinar e comparecer a todos os babas do mês',20],['Votar em todas as votações do mês',10],['Mês inteiro sem cartão',15],
-  ['Chegar antes da oração em todos os babas do mês',10],['Pagar mensalidade antes do vencimento por 3 meses seguidos',20],
-  ['Ajudar em mutirão, limpeza do campo ou organização de evento',20],['Conseguir patrocinador ou prêmio para rifa',30],
-  ['Dar 3 assistências no mês',12],['Zagueiro ou goleiro sem sofrer gol em 2 babas no mês',15],['Capitão vencer 2 babas no mês',15],
-  ['Não faltar depois de assinar durante o mês inteiro',15],['Convidar 1 pessoa para confraternização pagando valor cheio',10],['Ajudar na organização do churrasco',15],
+  ['Visitar 2 igrejas neste mês',10],['Trazer 1 visitante para o baba ou para a palavra',10],['Fazer oração ou palavra 2 vezes no mês',10],
+  ['Assinar e comparecer a todos os babas do mês',15],['Votar em todas as votações do mês',10],['Mês inteiro sem cartão',10],
+  ['Chegar antes da oração em todos os babas do mês',10],['Pagar mensalidade antes do vencimento por 3 meses seguidos',15],
+  ['Ajudar em mutirão, limpeza do campo ou organização de evento',15],['Conseguir patrocinador ou prêmio para rifa',20],
+  ['Dar 3 assistências no mês',12],['Zagueiro ou goleiro sem sofrer gol em 2 babas no mês',10],['Capitão vencer 2 babas no mês',10],
+  ['Não faltar depois de assinar durante o mês inteiro',10],['Convidar 1 pessoa para confraternização pagando valor cheio',10],['Ajudar na organização do churrasco',10],
   ['Missão coletiva: 80% dos sócios pagarem em dia, todos ganham',10]];
   var socios=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){return[s.id,s.nome];});
   return '<section class="painel"><h3 style="margin-top:0">Missões para ganhar talentos</h3>'+
@@ -947,8 +947,8 @@ function ligarCheckin(){
   if(inteiro)inteiro.addEventListener('click',function(){partidaDia.modoReservas='inteiro';salvar();render();alert('Divisão inteira: reservas já ficam destinados a Bayern ou Borussia desde o início.');});
   var intervalo=document.getElementById('modo-reservas-intervalo');
   if(intervalo)intervalo.addEventListener('click',function(){partidaDia.modoReservas='intervalo';salvar();render();alert('Reservas entram só no intervalo, nas substituições.');});
-  document.querySelectorAll('[data-checkin]').forEach(function(b){
-    b.addEventListener('click',function(){partidaDia.checkin=partidaDia.checkin||{};partidaDia.checkin[b.dataset.checkin]=true;partidaDia.presentes[b.dataset.checkin]=true;salvar();render();});
+  document.querySelectorAll('[data-antes-oracao]').forEach(function(c){c.addEventListener('change',function(){partidaDia.antesOracao=partidaDia.antesOracao||{};partidaDia.antesOracao[c.dataset.antesOracao]=c.checked;salvar();});});document.querySelectorAll('[data-checkin]').forEach(function(b){
+    b.addEventListener('click',function(){partidaDia.checkin=partidaDia.checkin||{};partidaDia.checkin[b.dataset.checkin]=true;partidaDia.antesOracao=partidaDia.antesOracao||{};partidaDia.presentes[b.dataset.checkin]=true;salvar();render();});
   });
   document.querySelectorAll('[data-faltou]').forEach(function(b){
     b.addEventListener('click',function(){
@@ -1141,7 +1141,7 @@ function ligarPartidaDia(){ligarGols();ligarCheckin();ligarAprovados2();ligarRes
     }
     estado.partidas.push({id:uid(),data:partidaDia.data,placarBayern:partidaDia.placarBayern,
       placarBorussia:partidaDia.placarBorussia,escalacao:escalacao,observacoes:partidaDia.observacoes,
-      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',oracaoFeita:!!partidaDia.oracaoFeita,palavraFeita:!!partidaDia.palavraFeita,golsDetalhe:partidaDia.golsDetalhe||[],
+      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',oracaoFeita:!!partidaDia.oracaoFeita,palavraFeita:!!partidaDia.palavraFeita,golsDetalhe:partidaDia.golsDetalhe||[],antesOracao:partidaDia.antesOracao||{},
       ordemAssinatura:(partidaDia.ordemAssinatura||[]).slice()});
     aplicarMultasPartida(estado.partidas[estado.partidas.length-1]);
     salvar();partidaDia=novaPartidaDia();
