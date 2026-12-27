@@ -616,7 +616,7 @@ function checklistDiretoriaHTML(){
   item(estado.talentos&&estado.talentos.length,'Talentos recalculados');
   var faltam=itens.filter(function(i){return !i.ok;}).length;
   return '<section class="painel"><h3 style="margin-top:0">Checklist da diretoria do baba</h3>'+
-  '<p>'+(faltam?'Ainda faltam <strong>'+faltam+' item(ns)</strong> para fechar o baba completo.':'Tudo lançado e salvo. Baba completo.')+'</p>'+
+  '<p>Checklist automático: a diretoria não marca nada aqui. Ele se atualiza sozinho conforme cada lançamento é feito e salvo.</p><p>'+(faltam?'Ainda faltam <strong>'+faltam+' item(ns)</strong> para fechar o baba completo.':'Tudo lançado e salvo. Baba completo.')+'</p>'+
   '<table><thead><tr><th>Situação</th><th>O que conferir</th></tr></thead><tbody>'+
   itens.map(function(i){return '<tr><td>'+(i.ok?'feito':'<strong>falta</strong>')+'</td><td>'+i.texto+'</td></tr>';}).join('')+
   '</tbody></table></section>';
