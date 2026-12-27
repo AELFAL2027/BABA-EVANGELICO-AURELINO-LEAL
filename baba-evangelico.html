@@ -978,9 +978,9 @@ function telaSocios(){
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
       '<button type="button" class="btn secundario pequeno" data-mensalidade="'+s.id+'">Mensalidade</button> '+
       '<button type="button" class="btn secundario pequeno" data-excluir-socio="'+s.id+'">Excluir</button></td></tr>';}).join('')+
-    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink()+htmlMovimentoExtraSocio();
+    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink();
 }
-function ligarSocios(){ligarCadastroLink();ligarMovimentoExtraSocio();
+function ligarSocios(){ligarCadastroLink();
   document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});
   document.getElementById('busca-socio').addEventListener('input',function(){window.__buscaSocio=this.value;render();
     var el=document.getElementById('busca-socio');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
