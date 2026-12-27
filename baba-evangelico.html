@@ -870,6 +870,30 @@ function novaPartidaDia(){
   return{data:hojeISO(),presentes:{},times:{},eventos:{},placarBayern:0,placarBorussia:0,observacoes:'',ordemAssinatura:[],capitaoBayern:'',capitaoBorussia:''};
 }
 
+
+function painelGolsHTML(){
+  if(!partidaDia)return '';
+  partidaDia.golsDetalhe=partidaDia.golsDetalhe||[];
+  var presentes=(partidaDia.ordemAssinatura||[]).map(function(id){var s=socioPorId(id);return s?[id,s.nome]:null;}).filter(Boolean);
+  return '<div class="painel"><h3 style="margin-top:0">Gols da partida, quem fez e quem deu assistência</h3>'+
+  '<div class="grade">'+selectCampo('Quem fez o gol','gol-autor',presentes,'')+
+  selectCampo('Quem deu a assistência','gol-assistencia',[['','Sem assistência']].concat(presentes),'')+
+  selectCampo('Como foi o gol','gol-tipo',['Dentro da área','Fora da área','Pênalti','Falta','Cabeça','Contra','Outro'],'Dentro da área')+'</div>'+
+  '<p>Assistência ganha +4 talentos. Gol de cabeça ganha +4 talentos. Gol de falta ganha +4 talentos.</p>'+
+  '<div class="acoes"><button type="button" class="btn" id="registrar-gol">Registrar gol</button></div>'+
+  (partidaDia.golsDetalhe.length?'<table><thead><tr><th>Gol</th><th>Assistência</th><th>Tipo</th></tr></thead><tbody>'+
+  partidaDia.golsDetalhe.map(function(g){return '<tr><td><strong>'+esc(nomeSocio(g.autorId))+'</strong></td><td>'+esc(g.assistenciaId?nomeSocio(g.assistenciaId):'sem assistência')+'</td><td>'+esc(g.tipo)+'</td></tr>';}).join('')+'</tbody></table>':'<p>Nenhum gol detalhado registrado ainda.</p>')+'</div>';
+}
+function ligarGols(){
+  var b=document.getElementById('registrar-gol');
+  if(!b)return;
+  b.addEventListener('click',function(){
+    partidaDia.golsDetalhe=partidaDia.golsDetalhe||[];
+    partidaDia.golsDetalhe.push({id:uid(),autorId:valorCampo('gol-autor'),assistenciaId:valorCampo('gol-assistencia'),tipo:valorCampo('gol-tipo'),data:partidaDia.data||hojeISO()});
+    salvar();render();alert('Gol registrado com assistência e tipo do gol.');
+  });
+}
+
 function painelCheckinHTML(){
   if(!partidaDia)return '';
   partidaDia.checkin=partidaDia.checkin||{};
@@ -927,7 +951,7 @@ function telaPartidaDia(){
     }).join(''):'<p class="vazio">Ninguém neste time ainda.</p>')+'</div>';
   }
   var semTime=presentes.filter(function(s){return !partidaDia.times[s.id];});
-  return '<h2>Partida do dia</h2>'+painelCheckinHTML()+'<p class="sub">Marque quem assinou a lista, divida os times e registre gols, assistências, passes e cartões.</p>'+
+  return '<h2>Partida do dia</h2>'+painelGolsHTML()+painelCheckinHTML()+'<p class="sub">Marque quem assinou a lista, divida os times e registre gols, assistências, passes e cartões.</p>'+
   '<div class="painel"><div class="filtros">'+campo('Data da partida','pd-data',partidaDia.data,'date')+
   campo('Placar Bayern','pd-placar-bayern',partidaDia.placarBayern,'number','min="0" style="width:90px"')+
   campo('Placar Borussia','pd-placar-borussia',partidaDia.placarBorussia,'number','min="0" style="width:90px"')+'</div>'+
@@ -977,7 +1001,7 @@ function lerPartidaDia(){
     partidaDia.eventos[partes[0]][partes[1]]=Number(input.value)||0;
   });
 }
-function ligarPartidaDia(){ligarCheckin();ligarAprovados2();ligarResenhaVideo();ligarAreaSocio();ligarCadastroLink();
+function ligarPartidaDia(){ligarGols();ligarCheckin();ligarAprovados2();ligarResenhaVideo();ligarAreaSocio();ligarCadastroLink();
   document.querySelectorAll('[data-presente]').forEach(function(caixa){
     caixa.addEventListener('change',function(){lerPartidaDia();
       if(caixa.checked&&Object.keys(partidaDia.presentes).filter(function(id){return partidaDia.presentes[id];}).length>=32){
@@ -1086,7 +1110,7 @@ function ligarPartidaDia(){ligarCheckin();ligarAprovados2();ligarResenhaVideo();
     }
     estado.partidas.push({id:uid(),data:partidaDia.data,placarBayern:partidaDia.placarBayern,
       placarBorussia:partidaDia.placarBorussia,escalacao:escalacao,observacoes:partidaDia.observacoes,
-      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',oracaoFeita:!!partidaDia.oracaoFeita,palavraFeita:!!partidaDia.palavraFeita,
+      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',oracaoFeita:!!partidaDia.oracaoFeita,palavraFeita:!!partidaDia.palavraFeita,golsDetalhe:partidaDia.golsDetalhe||[],
       ordemAssinatura:(partidaDia.ordemAssinatura||[]).slice()});
     aplicarMultasPartida(estado.partidas[estado.partidas.length-1]);
     salvar();partidaDia=novaPartidaDia();
@@ -4611,6 +4635,10 @@ function recalcularTalentos(){
    if(!e.cartoesAmarelos&&!e.cartoesVermelhos)lancarTalento(e.socioId,valorTalento('semCartao',2),'Baba sem cartão '+fmtData(p.data),'semcartao-'+p.id+'-'+e.socioId);
    if(e.cartoesAmarelos)lancarTalento(e.socioId,valorTalento('amarelo',-10)*e.cartoesAmarelos,'Cartão amarelo '+fmtData(p.data),'amarelo-'+p.id+'-'+e.socioId);
    if(e.cartoesVermelhos)lancarTalento(e.socioId,valorTalento('vermelho',-50)*e.cartoesVermelhos,'Cartão vermelho '+fmtData(p.data),'vermelho-'+p.id+'-'+e.socioId);});});
+ (estado.partidas||[]).forEach(function(p){(p.golsDetalhe||[]).forEach(function(g){
+   if(g.assistenciaId)lancarTalento(g.assistenciaId,4,'Assistência para gol '+fmtData(p.data),'assist-gol-'+g.id);
+   if(g.tipo==='Cabeça')lancarTalento(g.autorId,4,'Gol de cabeça '+fmtData(p.data),'gol-cabeca-'+g.id);
+   if(g.tipo==='Falta')lancarTalento(g.autorId,4,'Gol de falta '+fmtData(p.data),'gol-falta-'+g.id);});});
  (estado.votosCraque||[]).forEach(function(v){if(v.nota!=null)lancarTalento(v.votanteId,valorTalento('voto',2),'Votou na votação do baba','voto-'+v.votacaoId+'-'+v.votanteId);});
  var meses={};(estado.partidas||[]).forEach(function(p){meses[p.data.slice(0,7)]=true;});
  Object.keys(meses).forEach(function(mes){
