@@ -1085,7 +1085,7 @@ function ligarPartidaDia(){ligarCheckin();ligarAprovados2();ligarResenhaVideo();
     }
     estado.partidas.push({id:uid(),data:partidaDia.data,placarBayern:partidaDia.placarBayern,
       placarBorussia:partidaDia.placarBorussia,escalacao:escalacao,observacoes:partidaDia.observacoes,
-      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',
+      capitaoBayern:partidaDia.capitaoBayern||'',capitaoBorussia:partidaDia.capitaoBorussia||'',oracaoId:partidaDia.oracaoId||'',palavraId:partidaDia.palavraId||'',oracaoFeita:!!partidaDia.oracaoFeita,palavraFeita:!!partidaDia.palavraFeita,
       ordemAssinatura:(partidaDia.ordemAssinatura||[]).slice()});
     aplicarMultasPartida(estado.partidas[estado.partidas.length-1]);
     salvar();partidaDia=novaPartidaDia();
@@ -3152,7 +3152,7 @@ function htmlAssinaturaCapitaes(){
   '<p style="color:var(--fraco)">Entre quem assinou o baba de hoje, escolha uma pessoa para a pequena saudação no grupo durante o dia e outra pessoa para a oração na hora do baba, no campo.</p>'+
   '<div class="grade">'+
   selectCampo('Oração de abertura','partida-oracao',[['','Escolher na hora']].concat(presentesOracao),partidaDia.oracaoId||'')+
-  selectCampo('Palavra do dia no grupo, saudação breve','partida-palavra',[['','Escolher na hora']].concat(presentesOracao),partidaDia.palavraId||'')+
+  '<label style="flex-direction:row;align-items:center"><input type="checkbox" id="oracao-feita" style="width:auto" '+(partidaDia.oracaoFeita?'checked':'')+'> Oração foi feita</label>'+selectCampo('Palavra do dia no grupo, saudação breve','partida-palavra',[['','Escolher na hora']].concat(presentesOracao),partidaDia.palavraId||'')+'<label style="flex-direction:row;align-items:center"><input type="checkbox" id="palavra-feita" style="width:auto" '+(partidaDia.palavraFeita?'checked':'')+'> Palavra foi trazida</label>'+
   campo('Versículo da saudação','partida-versiculo',partidaDia.versiculoSaudacao||'')+'</div>'+
   '<label style="margin-top:10px">Saudação breve para o grupo, poucos minutos<textarea id="partida-saudacao" rows="3" placeholder="Texto da saudação do dia">'+esc(partidaDia.saudacaoGrupo||'')+'</textarea></label>'+
   '<div class="acoes"><button type="button" class="btn" id="enviar-saudacao-grupo">Enviar saudação no grupo do WhatsApp</button></div>'+
@@ -3263,6 +3263,12 @@ function ligarAssinaturaCapitaes(){
       ' Deus abençoe a todos!';
     window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
   });
+  
+  [['oracao-feita','oracaoFeita'],['palavra-feita','palavraFeita']].forEach(function(cfg){
+    var el=document.getElementById(cfg[0]);
+    if(el)el.addEventListener('change',function(){partidaDia[cfg[1]]=el.checked;salvar();});
+  });
+
   [['partida-oracao','oracaoId','Oração de abertura'],['partida-palavra','palavraId','Palavra']]
   .forEach(function(cfg){
     var select=document.getElementById(cfg[0]);
@@ -3749,6 +3755,12 @@ function telaHistoria(){
   var golsBorussia=estado.partidas.reduce(function(s,p){return s+p.placarBorussia;},0);
   var maior=estado.partidas.slice().sort(function(a,b){
     return Math.abs(b.placarBayern-b.placarBorussia)-Math.abs(a.placarBayern-a.placarBorussia);})[0];
+  (estado.partidas||[]).forEach(function(p){
+    if(p.oracaoId&&p.oracaoFeita)lancarTalento(p.oracaoId,5,'Fez a oração de abertura '+fmtData(p.data),'oracao-'+p.id);
+    if(p.oracaoId&&!p.oracaoFeita)lancarTalento(p.oracaoId,-10,'Escalado para orar e não fez a oração '+fmtData(p.data),'oracao-falta-'+p.id);
+    if(p.palavraId&&p.palavraFeita)lancarTalento(p.palavraId,5,'Trouxe a palavra do dia '+fmtData(p.data),'palavra-'+p.id);
+    if(p.palavraId&&!p.palavraFeita)lancarTalento(p.palavraId,-10,'Escalado para trazer a palavra e não foi '+fmtData(p.data),'palavra-falta-'+p.id);
+  });
   var meses={};
   estado.partidas.forEach(function(p){meses[p.data.slice(0,7)]=true;});
   var listaMeses=Object.keys(meses).sort();
