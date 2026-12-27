@@ -3614,6 +3614,31 @@ function baixarSyncBaba(){
       localStorage.setItem('baba-revisao',String(dados.revisao));render();}
   }).catch(function(){});
 }
+
+function exigirLoginDiretoria(){
+  if(location.protocol!=='http:'&&location.protocol!=='https:')return;
+  if(syncBaba.token)return;
+  syncBaba.servidor=location.origin;
+  abrirModal('<h3 style="margin-top:0">Baba Evangélico, login da diretoria</h3>'+
+  '<p>Este aplicativo é da diretoria da associação. Entre com nome e senha cadastrados. Sócio usa os links próprios de cadastro, assinatura e votação.</p>'+
+  '<div class="grade">'+campo('Nome','login-nome','')+campo('Senha','login-senha','','password')+'</div>'+
+  '<div class="acoes"><button type="button" class="btn" id="login-entrar">Entrar</button></div>'+
+  '<p id="login-erro" style="color:#b91c1c"></p>');
+  document.getElementById('login-entrar').addEventListener('click',function(){
+    fetch(location.origin+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({nome:valorCampo('login-nome'),
+        senha:document.getElementById('login-senha').value})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.erro||'Login não aceito.');return d;});})
+    .then(function(dados){
+      syncBaba.token=dados.token;syncBaba.usuario=dados.usuario;syncBaba.servidor=location.origin;
+      localStorage.setItem('baba-token',dados.token);
+      localStorage.setItem('baba-servidor',location.origin);
+      localStorage.setItem('baba-usuario',JSON.stringify(dados.usuario));
+      fecharModal();baixarSyncBaba();render();})
+    .catch(function(erro){document.getElementById('login-erro').textContent=erro.message;});
+  });
+}
+
 function ligarSyncBaba(){
   var entrar=document.getElementById('sync-entrar');
   if(!entrar)return;
@@ -3647,7 +3672,7 @@ function ligarSyncBaba(){
   });
   document.getElementById('sync-sair').addEventListener('click',function(){
     syncBaba.token='';syncBaba.usuario=null;
-    localStorage.removeItem('baba-token');localStorage.removeItem('baba-usuario');render();
+    localStorage.removeItem('baba-token');localStorage.removeItem('baba-usuario');render();exigirLoginDiretoria();
   });
   document.getElementById('sync-usuarios').addEventListener('click',function(){
     if(!syncBaba.token){alert('Entre primeiro.');return;}
@@ -4858,7 +4883,7 @@ function ligarEvolucao(){
   });
 }
 
-render();verificarBackupAutomatico();var alvoObs=document.getElementById('conteudo')||document.body;if(alvoObs)new MutationObserver(function(){tornarTabelasOrdenaveis();}).observe(alvoObs,{childList:true,subtree:true});tornarTabelasOrdenaveis();
+render();verificarBackupAutomatico();exigirLoginDiretoria();var alvoObs=document.getElementById('conteudo')||document.body;if(alvoObs)new MutationObserver(function(){tornarTabelasOrdenaveis();}).observe(alvoObs,{childList:true,subtree:true});tornarTabelasOrdenaveis();
 </script>
 </body>
 </html>
