@@ -4623,7 +4623,7 @@ function gerarSenhasSocios(){
 }
 
 var BENEFICIOS_TALENTOS=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular a queda e ir para o fim da fila',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650],['meia-confraternizacao','Meia contribuição na confraternização',500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização, convidado pagando valor cheio',500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',650]];
-function saldoTalentos(id){estado.talentos=estado.talentos||[];return estado.talentos.filter(function(t){return t.socioId===id;}).reduce(function(total,t){return total+(Number(t.valor)||0);},0);}
+function saldoTalentos(id){estado.talentos=estado.talentos||[];var limite=new Date();limite.setDate(limite.getDate()-365);var limiteISO=limite.toISOString().slice(0,10);return estado.talentos.filter(function(t){return t.socioId===id&&(!t.data||t.data>=limiteISO);}).reduce(function(total,t){return total+(Number(t.valor)||0);},0);}
 function lancarTalento(id,valor,motivo,referencia){estado.talentos=estado.talentos||[];if(referencia&&estado.talentos.some(function(t){return t.referencia===referencia;}))return;estado.talentos.push({id:uid(),socioId:id,valor:valor,motivo:motivo,data:hojeISO(),referencia:referencia||''});}
 function valorTalento(chave,padrao){var v=(estado.config.talentosValores||{})[chave];return v!=null?Number(v):padrao;}
 function recalcularTalentos(){
@@ -4677,7 +4677,7 @@ function telaTalentos(){
  BENEFICIOS_TALENTOS.forEach(function(b){var v=(estado.config.beneficiosTalentos||{})[b[0]];if(v)b[2]=Number(v);});
  var ranking=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){return{s:s,saldo:saldoTalentos(s.id)};}).sort(function(a,b){return b.saldo-a.saldo;});
  var caixa=estado.caixa.reduce(function(t,c){return t+(c.tipo==='entrada'?Number(c.valor):-Number(c.valor));},0);
- return '<h2>Banco de Talentos</h2><p class="sub">Moeda de bonificação da associação. Ganha com disciplina, presença e vitória. Perde com atraso, falta e cartão. Gol e assistência não pontuam.</p>'+
+ return '<h2>Banco de Talentos</h2><p class="sub">Moeda de bonificação da associação. Ganha com disciplina, presença e vitória. Perde com atraso, falta e cartão. Talentos não usados expiram após 365 dias, lançamento por lançamento. Quem saiu da associação e voltou tem os talentos zerados.</p>'+
  '<div class="acoes"><button type="button" class="btn" id="recalcular-talentos">Recalcular talentos</button>'+
  '<button type="button" class="btn secundario" id="extras-talentos">Liberar cotas extras deste mês</button>'+
  '<button type="button" class="btn secundario" id="editar-valores-talentos">Editar valores dos talentos e benefícios</button>'+

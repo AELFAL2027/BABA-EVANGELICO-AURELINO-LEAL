@@ -325,7 +325,7 @@ const manipulador=async(req,res)=>{
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
     
     const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular a queda e ir para o fim da fila',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650],['meia-confraternizacao','Meia contribuição na confraternização',precos['meia-confraternizacao']||500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização, convidado pagando valor cheio',precos['convidar-confraternizacao']||500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',precos['convidar-jogo-churrasco']||650]];
-    const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
+    const limiteTalentos=new Date();limiteTalentos.setDate(limiteTalentos.getDate()-365);const limiteISO=limiteTalentos.toISOString().slice(0,10);const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id&&(!t.data||t.data>=limiteISO)).reduce((total,t)=>total+(Number(t.valor)||0),0);
     html+='<h3>Meu Banco de Talentos</h3><p>Você tem <strong>'+saldoTalentos+' talentos</strong>.</p>';
     beneficios.forEach(function(b){
       const percentual=Math.max(0,Math.min(100,Math.round(saldoTalentos/b[2]*100)));
@@ -402,7 +402,7 @@ const manipulador=async(req,res)=>{
     const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios={oracao:precos.oracao||50,carteirinha:precos.carteirinha||100,assinatura:precos.assinatura||200,queda:precos.queda||300,metade:precos.metade||400,mensalidade:precos.mensalidade||650,'meia-confraternizacao':precos['meia-confraternizacao']||500,'convidar-confraternizacao':precos['convidar-confraternizacao']||500,'convidar-jogo-churrasco':precos['convidar-jogo-churrasco']||650};
     const custo=beneficios[corpo.tipo];
     if(!custo){responder(res,400,{erro:'Benefício inválido.'});return;}
-    const saldo=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
+    const limiteTalentos=new Date();limiteTalentos.setDate(limiteTalentos.getDate()-365);const limiteISO=limiteTalentos.toISOString().slice(0,10);const saldo=(estado.talentos||[]).filter(t=>t.socioId===socio.id&&(!t.data||t.data>=limiteISO)).reduce((total,t)=>total+(Number(t.valor)||0),0);
     if(saldo<custo){responder(res,403,{erro:'Você tem '+saldo+' talentos e precisa de '+custo+'.'});return;}
     estado.pedidosTalentos=estado.pedidosTalentos||[];
     const mes=new Date().toISOString().slice(0,7);
