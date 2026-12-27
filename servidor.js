@@ -354,6 +354,10 @@ const manipulador=async(req,res)=>{
     if(partidas.length>=10&&gols===0&&assistencias===0)negativos.push('Atacante sumido');
     html+='<h3>Meus selos de resenha</h3><p>'+(negativos.length?negativos.join(', '):'Nenhum selo de resenha ainda. Continue assim.')+'</p><p>Selos de resenha não tiram talento, são só brincadeira da associação.</p>';
     html+='<h3>Meu progresso e conquistas</h3><p>Presença em '+partidas.length+' baba(s), '+pontos+' ponto(s), saldo de talentos no Banco de Talentos acima.</p><p><strong>Selos:</strong> '+(conquistas.join(', ')||'continue participando para conquistar selos')+'.</p>';
+    (estado.eleicoes||[]).filter(e=>e.aberta).forEach(function(e){
+      html+='<h3>Eleição: '+e.nome+'</h3>'+e.chapas.map(function(c){return '<p><strong>'+c.nome+'</strong><br>'+c.candidatos+'</p><button data-votar-eleicao="'+e.id+'" data-chapa="'+c.nome+'" style="width:100%;padding:12px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin:6px 0">Votar nesta chapa</button>';}).join('');
+    });
+    html+='<script>document.querySelectorAll("[data-votar-eleicao]").forEach(function(b){b.onclick=async function(){var r=await fetch("/api/votar-eleicao",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,eleicaoId:b.dataset.votarEleicao,chapa:b.dataset.chapa})});var d=await r.json();alert(d.mensagem||d.erro||"");};});<\/script>';
     html+='<h3>Caixinha de feedback do baba</h3><p>Conte para a diretoria alguma situação que aconteceu no campo.</p><textarea id="feedback-baba" style="width:100%;min-height:90px;padding:12px;border-radius:12px" placeholder="Escreva seu feedback"></textarea><label><input type="checkbox" id="feedback-anonimo"> Enviar como ouvidoria anônima</label><button id="enviar-feedback" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin-top:8px">Enviar feedback para a diretoria</button>';
     html+='<script>document.getElementById("enviar-feedback").onclick=async function(){var r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",mensagem:document.getElementById("feedback-baba").value,anonimo:document.getElementById("feedback-anonimo").checked})});var d=await r.json();alert(d.mensagem||d.erro||"");};<\/script>';
     html+='<script>document.querySelectorAll("[data-pedir-beneficio]").forEach(function(botao){botao.onclick=async function(){var r=await fetch("/api/pedir-talento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",tipo:botao.dataset.pedirBeneficio})});var d=await r.json();alert(d.mensagem||d.erro||"");};});<\/script>';
@@ -441,6 +445,17 @@ const manipulador=async(req,res)=>{
     responder(res,201,{mensagem:'Feedback enviado para a diretoria. Obrigado.'});return;
   }
 
+  if(url.pathname==='/api/votar-eleicao'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(s=>String(s.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos);
+    if(!socio){responder(res,404,{erro:'WhatsApp não encontrado.'});return;}
+    const eleicao=(estado.eleicoes||[]).find(e=>e.id===corpo.eleicaoId&&e.aberta);
+    if(!eleicao){responder(res,403,{erro:'Eleição fechada.'});return;}
+    eleicao.votos=eleicao.votos||[];
+    if(eleicao.votos.some(v=>v.socioId===socio.id)){responder(res,409,{erro:'Você já votou nesta eleição.'});return;}
+    eleicao.votos.push({socioId:socio.id,chapa:corpo.chapa,data:new Date().toISOString().slice(0,10)});
+    banco.revisao++;gravar();responder(res,201,{ok:true,mensagem:'Voto registrado na chapa '+corpo.chapa+'.'});return;}
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
   
   if(url.pathname==='/api/reset-diretoria'&&req.method==='POST'){
