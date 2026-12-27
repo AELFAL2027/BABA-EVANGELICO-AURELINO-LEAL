@@ -649,7 +649,7 @@ function selosResenhaHTML(){
   ['Pediu substituição cansado','5 substituições por cansaço registradas'],
   ['Saiu no primeiro tempo','5 vezes substituído no primeiro tempo']];
   return '<section class="painel"><h3 style="margin-top:0">Selos de resenha</h3><p>Selos negativos de brincadeira da associação. Não ganha nem perde talento, só ganha o selo mesmo. Quantidade captada automaticamente da partida do dia, financeiro, votação, queda e histórico.</p><table><thead><tr><th>Selo de resenha</th><th>Quantidade para ganhar</th><th>Recompensa</th></tr></thead><tbody>'+
-  selos.map(function(x){return '<tr><td><span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffb3b3,#e53935 45%,#6d0000);color:#fff;align-items:center;justify-content:center;font-weight:900;border:2px solid #111;box-shadow:0 3px 8px rgba(0,0,0,.35);margin-right:8px">'+x[0].split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase()+'</span><strong>'+x[0]+'</strong></td><td>'+x[1]+'</td><td>sem recompensa</td></tr>';}).join('')+'</tbody></table></section>';
+  selos.map(function(x){return '<tr><td><span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffb3b3,#e53935 45%,#6d0000);color:#fff;align-items:center;justify-content:center;font-weight:900;border:2px solid #111;box-shadow:0 3px 8px rgba(0,0,0,.35);margin-right:8px">'+emojiSelo(x[0])+'</span><strong>'+x[0]+'</strong></td><td>'+x[1]+'</td><td>sem recompensa</td></tr>';}).join('')+'</tbody></table></section>';
 }
 function painelMissoesHTML(){
   estado.missoes=estado.missoes||[];
@@ -672,7 +672,40 @@ function painelMissoesHTML(){
   (estado.missoes.length?'<p>Missões confirmadas: '+estado.missoes.length+'</p>':'')+'</section>';
 }
 
-function catalogoSelosHTML(){var selos=[["Primeiro gol",2], ["Primeira assistência",2], ["Primeira vitória",2], ["Estreia no baba",2], ["5 partidas seguidas sem perder",10], ["10 partidas seguidas sem perder",20], ["Invencível do mês",15], ["5 presenças seguidas",5], ["10 presenças seguidas",10], ["25 jogos",10], ["50 jogos",20], ["100 jogos",30], ["1 ano na associação",20], ["2 anos na associação",30], ["5 anos na associação",30], ["Primeiro convidado",2], ["5 convites",10], ["Convidado virou sócio",15], ["3 convidados viraram sócios",30], ["Bola cheia da semana",5], ["5 bolas cheias",15], ["10 bolas cheias",25], ["Bola murcha com superação",2], ["5 bolas murchas",5], ["Pagador exemplar por 6 meses",15], ["Um ano sem vermelho",20], ["Um ano sem penalidade",25], ["Capitão vencedor",5], ["5 vitórias como capitão",20], ["Zagueiro muralha, 5 babas sem sofrer gol do seu lado",15], ["Goleiro paredão",15], ["Fair play, 10 babas sem cartão",15], ["Votante fiel, 10 votações seguidas",10], ["Indicador da associação",15], ["Mutirão e serviço",10], ["Oração e palavra",5]];return '<section class="painel"><h3 style="margin-top:0">Selos e conquistas</h3><p>Conquistas estilo videogame, com recompensa pequena em talentos, nada acima de 30.</p><table><thead><tr><th>Selo</th><th>Quantidade para ganhar</th><th>Recompensa</th></tr></thead><tbody>'+selos.map(function(x){return '<tr><td><span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffe98a,#f5c518 45%,#8a6500);color:#111;align-items:center;justify-content:center;font-weight:900;border:2px solid #111;box-shadow:0 3px 8px rgba(0,0,0,.35);margin-right:8px">'+x[0].split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase()+'</span><strong>'+x[0]+'</strong></td><td>automático pelos lançamentos da partida, financeiro e votação</td><td>+'+x[1]+' talentos</td></tr>';}).join('')+'</tbody></table></section>';}
+
+function emojiSelo(nome){
+  var n=nome.toLowerCase();
+  if(n.includes('gol')||n.includes('pênalti')||n.includes('penalti'))return '⚽';
+  if(n.includes('assistência')||n.includes('assistencia'))return '🎯';
+  if(n.includes('vitória')||n.includes('vitoria')||n.includes('invencível')||n.includes('invencivel')||n.includes('capitão vencedor'))return '🏆';
+  if(n.includes('presença')||n.includes('presenca')||n.includes('jogos')||n.includes('estreia'))return '👟';
+  if(n.includes('ano')||n.includes('associação')||n.includes('associacao'))return '🎂';
+  if(n.includes('convid')||n.includes('indicador'))return '🤝';
+  if(n.includes('bola cheia'))return '⭐';
+  if(n.includes('bola murcha'))return '💨';
+  if(n.includes('pagador')||n.includes('caloteiro')||n.includes('mensalidade'))return '💰';
+  if(n.includes('vermelho'))return '🟥';
+  if(n.includes('amarelo')||n.includes('cartão')||n.includes('cartao'))return '🟨';
+  if(n.includes('zagueiro')||n.includes('muralha')||n.includes('marcação')||n.includes('marcacao'))return '🧱';
+  if(n.includes('goleiro'))return '🧤';
+  if(n.includes('fair play')||n.includes('penalidade'))return '🕊️';
+  if(n.includes('vot'))return '🗳️';
+  if(n.includes('mutirão')||n.includes('mutirao')||n.includes('serviço')||n.includes('servico'))return '🛠️';
+  if(n.includes('oração')||n.includes('oracao')||n.includes('ora'))return '🙏';
+  if(n.includes('reserva'))return '🪑';
+  if(n.includes('queda'))return '📉';
+  if(n.includes('sumiu')||n.includes('não foi')||n.includes('nao foi'))return '👻';
+  if(n.includes('segundo tempo')||n.includes('primeiro tempo'))return '⏰';
+  if(n.includes('juiz'))return '📣';
+  if(n.includes('capitão')||n.includes('capitao'))return '©️';
+  if(n.includes('atacante'))return '🥅';
+  if(n.includes('meia'))return '🔁';
+  if(n.includes('lateral'))return '↩️';
+  if(n.includes('cansado')||n.includes('substituição')||n.includes('substituicao'))return '🥵';
+  return '🏅';
+}
+
+function catalogoSelosHTML(){var selos=[["Primeiro gol",2], ["Primeira assistência",2], ["Primeira vitória",2], ["Estreia no baba",2], ["5 partidas seguidas sem perder",10], ["10 partidas seguidas sem perder",20], ["Invencível do mês",15], ["5 presenças seguidas",5], ["10 presenças seguidas",10], ["25 jogos",10], ["50 jogos",20], ["100 jogos",30], ["1 ano na associação",20], ["2 anos na associação",30], ["5 anos na associação",30], ["Primeiro convidado",2], ["5 convites",10], ["Convidado virou sócio",15], ["3 convidados viraram sócios",30], ["Bola cheia da semana",5], ["5 bolas cheias",15], ["10 bolas cheias",25], ["Bola murcha com superação",2], ["5 bolas murchas",5], ["Pagador exemplar por 6 meses",15], ["Um ano sem vermelho",20], ["Um ano sem penalidade",25], ["Capitão vencedor",5], ["5 vitórias como capitão",20], ["Zagueiro muralha, 5 babas sem sofrer gol do seu lado",15], ["Goleiro paredão",15], ["Fair play, 10 babas sem cartão",15], ["Votante fiel, 10 votações seguidas",10], ["Indicador da associação",15], ["Mutirão e serviço",10], ["Oração e palavra",5]];return '<section class="painel"><h3 style="margin-top:0">Selos e conquistas</h3><p>Conquistas estilo videogame, com recompensa pequena em talentos, nada acima de 30.</p><table><thead><tr><th>Selo</th><th>Quantidade para ganhar</th><th>Recompensa</th></tr></thead><tbody>'+selos.map(function(x){return '<tr><td><span style="display:inline-flex;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffe98a,#f5c518 45%,#8a6500);color:#111;align-items:center;justify-content:center;font-weight:900;border:2px solid #111;box-shadow:0 3px 8px rgba(0,0,0,.35);margin-right:8px">'+emojiSelo(x[0])+'</span><strong>'+x[0]+'</strong></td><td>automático pelos lançamentos da partida, financeiro e votação</td><td>+'+x[1]+' talentos</td></tr>';}).join('')+'</tbody></table></section>';}
 
 function inovacoesHTML(){
   var ultima=estado.partidas.slice().sort(function(a,b){return a.data<b.data?1:-1;})[0];
