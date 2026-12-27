@@ -699,12 +699,12 @@ function selosExtrasHTML(){
 
 function painelNotificacoesGrupoHTML(){
   estado.config.notificacoesGrupo=estado.config.notificacoesGrupo||{mensalidade:true,juiz:true,goleiro:true,lancamentosGrupo:true,lancamentosIndividuais:false,selos:true,eleicao:true};
-  estado.filaNotificacoes=estado.filaNotificacoes||[];
+  estado.filaNotificacoes=estado.filaNotificacoes||[];estado.config.linkGrupoWhatsApp=estado.config.linkGrupoWhatsApp||'https://chat.whatsapp.com/HqzCig3EGB90eHXVUJmdj8?s=cl&p=a&iam=2';
   var opcoes=[['mensalidade','Pagamento de mensalidade'],['juiz','Pagamento do juiz'],['goleiro','Pagamento do goleiro'],['lancamentosGrupo','Lançamentos em grupo'],['lancamentosIndividuais','Lançamentos individuais'],['selos','Selos e missões'],['eleicao','Eleição e chapas']];
   return '<section class="painel"><h3 style="margin-top:0">Notificações para o grupo do WhatsApp</h3>'+
   '<p>Controle o que a diretoria quer notificar no grupo e o que não quer. Lançamentos feitos entram na fila e a mensagem fica pronta para enviar no próximo minuto pelo link do grupo, a partir do número da diretoria.</p>'+
   opcoes.map(function(o){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-notificacao-grupo="'+o[0]+'" style="width:auto" '+(estado.config.notificacoesGrupo[o[0]]?'checked':'')+'> Notificar: '+o[1]+'</label>';}).join('')+
-  '<div class="grade">'+campo('Mensagem para fila do grupo','notificacao-texto','')+'</div>'+
+  '<div class="grade">'+campo('Link do grupo do WhatsApp','link-grupo-whatsapp',estado.config.linkGrupoWhatsApp||'https://chat.whatsapp.com/HqzCig3EGB90eHXVUJmdj8?s=cl&p=a&iam=2')+campo('Mensagem para fila do grupo','notificacao-texto','')+'</div>'+
   '<div class="acoes"><button type="button" class="btn" id="enfileirar-notificacao">Colocar na fila do grupo</button>'+
   '<a class="btn secundario" target="_blank" href="https://wa.me/?text='+encodeURIComponent(estado.filaNotificacoes.map(function(n){return n.texto;}).join('\n')||'Sem notificações na fila.')+'">Enviar fila no grupo do WhatsApp</a></div>'+
   (estado.filaNotificacoes.length?'<p>Na fila: '+estado.filaNotificacoes.length+' notificação(ões).</p><ul>'+estado.filaNotificacoes.map(function(n){return '<li>'+esc(n.texto)+'</li>';}).join('')+'</ul>':'<p>Fila vazia.</p>')+'</section>';
