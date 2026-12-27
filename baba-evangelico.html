@@ -385,6 +385,7 @@ function salvar(){ordenarAlfabetico();try{localStorage.setItem(CHAVE,JSON.string
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function hojeISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dataBR(iso){return fmtData(iso);}
 function fmtData(iso){if(!iso)return'';var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
 function fmtMoeda(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function numero(v){var n=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n;}
