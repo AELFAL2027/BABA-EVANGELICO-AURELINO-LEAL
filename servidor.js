@@ -332,6 +332,15 @@ const manipulador=async(req,res)=>{
   }
 
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
+  
+  if(url.pathname==='/api/reset-diretoria'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);
+    if(!process.env.RESET_DIRETORIA||corpo.chave!==process.env.RESET_DIRETORIA){
+      responder(res,403,{erro:'Chave de recuperação não confere.'});return;}
+    banco.usuarios=[];gravar();
+    responder(res,200,{ok:true,mensagem:'Usuários da diretoria apagados. Faça o primeiro acesso e crie nova senha.'});return;
+  }
+
   if(url.pathname==='/api/registro'&&req.method==='POST'){
     if(banco.usuarios.length){responder(res,403,{erro:'Já existe usuário. Peça ao presidente para criar o seu.'});return;}
     const corpo=await lerCorpo(req);
