@@ -660,9 +660,9 @@ function checklistDiretoriaHTML(){
   item(estado.talentos&&estado.talentos.length,'Talentos recalculados');
   var faltam=itens.filter(function(i){return !i.ok;}).length;
   return '<section class="painel"><h3 style="margin-top:0">Checklist da diretoria do baba</h3>'+
-  '<p>Checklist automático: a diretoria não marca nada aqui. Ele se atualiza sozinho conforme cada lançamento é feito e salvo.</p><p>'+(faltam?'Ainda faltam <strong>'+faltam+' item(ns)</strong> para fechar o baba completo.':'Tudo lançado e salvo. Baba completo.')+'</p>'+
-  '<table><thead><tr><th>Situação</th><th>O que conferir</th></tr></thead><tbody>'+
-  itens.map(function(i){return '<tr><td>'+(i.ok?'feito':'<strong>falta</strong>')+'</td><td>'+i.texto+'</td></tr>';}).join('')+
+  '<p>Checklist automático: a diretoria não marca nada aqui. Ele se atualiza sozinho conforme cada lançamento é feito e salvo.</p><p>'+(faltam?'Ainda estão pendentes <strong>'+faltam+' item(ns)</strong> para fechar o baba completo.':'Tudo lançado e salvo. Baba completo.')+'</p>'+
+  '<table><thead><tr><th>Situação</th><th>Situação</th><th>O que conferir</th></tr></thead><tbody>'+
+  itens.map(function(i){return '<tr><td style="width:110px">'+(i.ok?'<span class="badge verde">feito</span>':'<span class="badge vermelho">pendente</span>')+'</td><td>'+i.texto+'</td></tr>';}).join('')+
   '</tbody></table></section>';
 }
 
