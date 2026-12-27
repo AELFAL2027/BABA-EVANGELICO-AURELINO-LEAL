@@ -1013,7 +1013,7 @@ function modalSocio(existente){
     campoLista('Pastor dele, selecione ou digite novo','s-pastor',s.pastor||'','pastor')+
     selectCampo('Cargo eclesiástico','s-cargo-igreja',['Membro','Pastor','Presbítero','Diácono','Evangelista','Missionário','Músico','Louvor','Obreiro','Cooperador','Outro'],s.cargoIgreja||'Membro')+
     campo('Função na igreja','s-funcao-igreja',s.funcaoIgreja||'')+
-    campo('Telefone / WhatsApp','s-telefone',s.telefone)+selectCampo('Estado civil','s-estado-civil',['Solteiro','Casado','Noivo','Viúvo','Divorciado','Outro'],s.estadoCivil||'Solteiro')+campo('Data de nascimento','s-nascimento',s.nascimento,'date')+
+    campo('Telefone / WhatsApp','s-telefone',s.telefone)+selectCampo('Estado civil','s-estado-civil',['Solteiro','Casado','Noivo','Viúvo','Divorciado','Outro'],s.estadoCivil||'Casado')+campo('Data de nascimento','s-nascimento',s.nascimento,'date')+
     campo('Idade automática pelo nascimento','s-idade',s.nascimento?idadeDe(s.nascimento):s.idade,'number')+campoLista('Time que torce, selecione ou digite novo','s-time',s.timeTorce,'timeTorce')+
     selectCampo('Posição preferencial','s-posicao',POSICOES,s.posicao)+outrasPosicoesHTML(s)+
     selectCampo('Situação','s-ativo',[['sim','Ativo'],['nao','Inativo']],s.ativo===false?'nao':'sim')+
