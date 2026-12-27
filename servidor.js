@@ -324,7 +324,7 @@ const manipulador=async(req,res)=>{
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
     
-    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular uma queda',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650]];
+    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular a queda e ir para o fim da fila',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650]];
     const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
     html+='<h3>Meu Banco de Talentos</h3><p>Você tem <strong>'+saldoTalentos+' talentos</strong>.</p>';
     beneficios.forEach(function(b){
