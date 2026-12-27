@@ -356,6 +356,12 @@ table tbody tr:hover{background:#ffe98a!important}
 .badge{background:#f5c518!important;color:#3a2c05!important;font-weight:900}
 h2{color:#3a2c05;text-shadow:0 2px 3px rgba(245,197,24,.45)}
 </style>
+
+<style>
+td strong,label strong,.nome-socio{text-transform:uppercase;color:#050505;text-shadow:0 1px 0 rgba(255,215,0,.55),0 2px 3px rgba(0,0,0,.25);letter-spacing:.02em}
+.btn.pequeno{padding:5px 10px;font-size:.82rem;min-width:64px;text-align:center}
+table td:last-child{white-space:nowrap;text-align:right}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -735,7 +741,7 @@ function painelEnviosHTML(){
   '<p>Tudo que precisa enviar para o grupo fica aqui. Cada sócio também recebe sua notificação individual no WhatsApp cadastrado.</p>'+
   '<div class="acoes"><a class="btn" target="_blank" href="'+esc(estado.config.linkGrupoWhatsApp||'')+'">Abrir grupo do WhatsApp</a></div>'+
   '<table><thead><tr><th>Sócio</th><th>WhatsApp</th><th>Notificação individual</th></tr></thead><tbody>'+
-  socios.map(function(s){var tel=String(s.telefone||'').replace(/\D/g,'');return '<tr><td><strong>'+esc(s.nome)+'</strong></td><td>'+esc(s.telefone||'sem WhatsApp')+'</td><td>'+(tel?'<a class="btn pequeno" target="_blank" href="https://wa.me/55'+tel+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico. Link do painel do sócio: '+location.origin+'/socio Login: seu WhatsApp cadastrado '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria para gerar')+'. Use para completar informações, assinar, votar e ver selos, missões e talentos. Não compartilhe sua senha.')+'">Enviar no WhatsApp</a>':'cadastrar WhatsApp')+'</td></tr>';}).join('')+
+  socios.map(function(s){var tel=String(s.telefone||'').replace(/\D/g,'');return '<tr><td><strong>'+esc(s.nome)+'</strong></td><td>'+esc(s.telefone||'sem WhatsApp')+'</td><td>'+(tel?'<a class="btn pequeno" target="_blank" href="https://wa.me/55'+tel+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico. Link do painel do sócio: '+location.origin+'/socio Login: seu WhatsApp cadastrado '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria para gerar')+'. Use para completar informações, assinar, votar e ver selos, missões e talentos. Não compartilhe sua senha.')+'">Enviar</a>':'cadastrar WhatsApp')+'</td></tr>';}).join('')+
   '</tbody></table></section>';
 }
 
@@ -3022,7 +3028,7 @@ function enviarCadastroWhatsAppHTML(){
   var link=(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo;
   var socios=estado.socios.filter(function(s){return s.ativo!==false&&s.telefone;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<div class="painel"><h3 style="margin-top:0">Enviar link de cadastro pelo WhatsApp</h3><p>Marque os sócios que vão receber. O link é geral, vale para todos, mas a mensagem vai individual com nome, login e senha de cada um.</p>'+
-  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'" class="btn pequeno">Enviar no WhatsApp</a></label>';}).join('')+'</div>';
+  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'" class="btn pequeno">Enviar</a></label>';}).join('')+'</div>';
 }
 
 function htmlCadastroLink(){
@@ -4858,7 +4864,7 @@ function gerarSenhasSocios(){
   salvar();render();
   var lista=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){
     return '<p><strong>'+esc(s.nome)+'</strong>: senha '+esc(s.pinSocio||'sem senha')+
-    (s.telefone?' <a target="_blank" href="'+linkWhatsApp(s.telefone,'Olá '+s.nome+', sua senha de 4 dígitos do Baba Evangélico é '+s.pinSocio+'. Use com seu WhatsApp cadastrado para assinar a lista, votar e atualizar cadastro. Não compartilhe.')+'">Enviar no WhatsApp</a>':' <span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
+    (s.telefone?' <a target="_blank" href="'+linkWhatsApp(s.telefone,'Olá '+s.nome+', sua senha de 4 dígitos do Baba Evangélico é '+s.pinSocio+'. Use com seu WhatsApp cadastrado para assinar a lista, votar e atualizar cadastro. Não compartilhe.')+'">Enviar</a>':' <span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
   abrirModal('<h3 style="margin-top:0">Senhas de 4 dígitos dos sócios</h3><p>'+geradas+' senha(s) nova(s) gerada(s). Cada senha vale só com o WhatsApp cadastrado do sócio. Assinatura e votação aceitam uma vez por sócio.</p>'+lista);
 }
 
