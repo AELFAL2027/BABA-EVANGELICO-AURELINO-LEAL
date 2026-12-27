@@ -361,7 +361,7 @@ const manipulador=async(req,res)=>{
     const corpo=await lerCorpo(req);
     if(!corpo.nome||!corpo.senha){responder(res,400,{erro:'Informe nome e senha.'});return;}
     const salt=crypto.randomBytes(16).toString('hex');
-    const usuario={nome:corpo.nome,papel:'presidente',salt,hash:hashSenha(corpo.senha,salt)};
+    const usuario={nome:corpo.nome,papel:['presidente','vice-presidente'].includes(corpo.papel)?corpo.papel:'presidente',salt,hash:hashSenha(corpo.senha,salt)};
     banco.usuarios.push(usuario);gravar();
     responder(res,201,{token:tokenDe(usuario),usuario:{nome:usuario.nome,papel:usuario.papel}});return;
   }
