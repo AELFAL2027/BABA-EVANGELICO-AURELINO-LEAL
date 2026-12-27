@@ -835,7 +835,7 @@ function modalSocio(existente){
       observacoes:valorCampo('s-obs'),numeroCamisa:valorCampo('s-numero'),tamanhoCamisa:valorCampo('s-tamanho-camisa'),nivelTecnico:Math.min(10,Math.max(1,Number(valorCampo('s-nivel'))||5)),perna:valorCampo('s-perna'),ataque:Math.min(99,Math.max(1,Number(valorCampo('s-ataque'))||70)),meioCampo:Math.min(99,Math.max(1,Number(valorCampo('s-meio'))||70)),defesa:Math.min(99,Math.max(1,Number(valorCampo('s-defesa'))||70)),velocidade:Math.min(99,Math.max(1,Number(valorCampo('s-velocidade'))||70)),
       uniformeBayern:!!valorCampo('s-numero')||valorCampo('s-uni-bayern')==='sim',uniformeBorussia:!!valorCampo('s-numero')||valorCampo('s-uni-borussia')==='sim',
       afastadoAte:valorCampo('s-afastado'),afastadoMotivo:valorCampo('s-afastado-motivo'),indicadoPor:valorCampo('s-indicado-por'),membroDiretoria:valorCampo('s-diretoria')==='sim',cargoDiretoria:valorCampo('s-diretoria')==='sim'?valorCampo('s-cargo-diretoria'):'',tecnicoCapitao:valorCampo('s-capitao')==='sim',comissaoDisciplinar:valorCampo('s-comissao')==='sim',isentoMensalidade:valorCampo('s-isento')==='sim',isentoQueda:valorCampo('s-diretoria')==='sim'&&valorCampo('s-isento-queda')==='sim',prioridadeAssinatura:valorCampo('s-diretoria')==='sim'&&valorCampo('s-prioridade')==='sim'};
-    if(existente)Object.assign(existente,dados);
+    if(existente){var estavaInativo=existente.ativo===false;Object.assign(existente,dados);if(estavaInativo&&existente.ativo!==false){estado.talentos=(estado.talentos||[]).filter(function(t){return t.socioId!==existente.id;});alert('Sócio voltou para a associação: talentos zerados.');}}
     else estado.socios.push(Object.assign({id:uid()},dados));
     salvar();fecharModal();render();
   });
