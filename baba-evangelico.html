@@ -951,7 +951,7 @@ function telaSocios(){
   var lista=estado.socios.filter(function(s){return !busca||(s.nome+' '+(s.igreja||'')+' '+(s.posicao||'')).toLowerCase().includes(busca);})
     .sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<h2>Sócios</h2><p class="sub">'+estado.socios.length+' cadastrado(s). Toque no nome para ver a ficha com estatísticas completas.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
+  htmlCadastroLink()+'<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
@@ -966,7 +966,7 @@ function telaSocios(){
       '<button type="button" class="btn secundario pequeno" data-excluir-socio="'+s.id+'">Excluir</button></td></tr>';}).join('')+
     '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>';
 }
-function ligarSocios(){
+function ligarSocios(){ligarCadastroLink();
   document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});
   document.getElementById('busca-socio').addEventListener('input',function(){window.__buscaSocio=this.value;render();
     var el=document.getElementById('busca-socio');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
@@ -3008,7 +3008,7 @@ function ligarCadastroLink(){
   var abrir=document.getElementById('cadastro-link-abrir');
   if(abrir)abrir.addEventListener('click',function(){
     estado.cadastroAtual={codigo:Math.random().toString(36).slice(2,8).toUpperCase(),aberto:true};
-    salvar();render();});
+    salvar();if(window.sincronizarBabaAgora)sincronizarBabaAgora();render();alert('Link de cadastro criado e sincronizando com o servidor. Envie o link que aparece na tela.');});
   var fechar=document.getElementById('cadastro-link-fechar');
   if(fechar)fechar.addEventListener('click',function(){
     if(estado.cadastroAtual)estado.cadastroAtual.aberto=false;salvar();render();});
