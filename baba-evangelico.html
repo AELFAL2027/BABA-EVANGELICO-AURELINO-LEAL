@@ -406,7 +406,7 @@ function socioPorId(id){return estado.socios.find(function(s){return s.id===id;}
 function campo(rotulo,id,valor,tipo,extra){return '<label>'+rotulo+'<input id="'+id+'" type="'+(tipo||'text')+'" value="'+esc(valor==null?'':valor)+'" '+(extra||'')+'></label>';}
 function selectCampo(rotulo,id,opcoes,valor){return '<label>'+rotulo+'<select id="'+id+'">'+opcoes.map(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'" '+(String(v)===String(valor)?'selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>';}
 function valorCampo(id){var el=document.getElementById(id);return el?el.value.trim():'';}
-function abrirModal(html){document.getElementById('modal-raiz').innerHTML='<div class="modal-fundo"><div class="modal">'+html+'</div></div>';}
+function abrirModal(html){document.getElementById('modal-raiz').innerHTML='<div class="modal-fundo"><div class="modal"><button type="button" aria-label="Fechar" onclick="fecharModal()" style="float:right;border:0;background:#111;color:#f5c518;width:38px;height:38px;border-radius:50%;font-size:1.2rem;font-weight:900;cursor:pointer">×</button>'+html+'</div></div>';}
 function fecharModal(){document.getElementById('modal-raiz').innerHTML='';}
 function linkWhatsApp(numeroTel,mensagem){
   var d=String(numeroTel||'').replace(/\D/g,'');
@@ -437,7 +437,7 @@ function mostrarImpressao(titulo,corpoHTML){
   document.getElementById('imp-agora').addEventListener('click',function(){window.print();});
 }
 function abrirJanelaImpressao(titulo,corpoHTML){mostrarImpressao(titulo,corpoHTML);}
-var TELAS=[['painel','Painel'],['socios','Sócios'],['partida-dia','Partida do dia'],['partidas','Partidas'],['estatisticas','Estatísticas'],['rankings','Rankings'],['igrejas','Ranking das igrejas'],['queda','Lista de queda'],['premios','Premiações e igrejas'],['capitaes','Ranking dos capitães'],['associacao','Associação'],['historia','História e gráficos'],['disciplina','Disciplina'],['assistente','Assistente IA'],['gestao','Gestão e diretoria'],['evolucao','Evolução'],['uniformes','Uniformes'],['talentos','Banco de Talentos'],['selos','Selos'],['missoes','Missões'],['envios','Envios e eleição'],['financeiro','Financeiro'],['colaboradores','Colaboradores'],['extratos','Extratos e relatórios'],['dados','Dados e backup']];
+var TELAS=[['painel','Painel'],['socios','Sócios'],['partida-dia','Partida do dia'],['partidas','Partidas'],['estatisticas','Estatísticas'],['rankings','Rankings'],['igrejas','Ranking das igrejas'],['queda','Lista de queda'],['premios','Premiações e igrejas'],['capitaes','Ranking dos capitães'],['associacao','Associação'],['historia','História e gráficos'],['disciplina','Disciplina'],['assistente','Assistente IA'],['gestao','Gestão e diretoria'],['evolucao','Evolução'],['uniformes','Uniformes'],['talentos','Banco de Talentos'],['selos','Troféus'],['missoes','Missões'],['envios','Envios e eleição'],['financeiro','Financeiro'],['colaboradores','Colaboradores'],['extratos','Extratos e relatórios'],['dados','Dados e backup']];
 var GRUPOS_MENU=[['Baba',['painel','partida-dia','partidas','queda','capitaes']],['Pessoas',['socios','colaboradores','uniformes']],['Financeiro',['talentos','selos','missoes','financeiro','extratos']],['Relatórios',['estatisticas','rankings','igrejas','premios','historia']],['Diretoria',['envios','associacao','disciplina','gestao','evolucao','assistente','dados']]];
 function renderNav(){var mapa={};TELAS.forEach(function(t){mapa[t[0]]=t[1];});
 document.getElementById('nav').innerHTML=GRUPOS_MENU.map(function(g){
@@ -480,12 +480,12 @@ function editarSelosHTML(){
 }
 
 function telaSelos(){return '<h2>Selos</h2>'+editarSelosHTML()+'<p class="sub">Selos positivos, por posição, de gols, assistências, exemplar e de resenha. Automático pelos lançamentos.</p>'+catalogoSelosHTML()+selosPosicaoHTML()+selosExtrasHTML()+selosResenhaHTML();}
-function telaMissoes(){return '<h2>Missões</h2><p class="sub">Missões mensais para ganhar talentos e confraternização.</p>'+painelMissoesHTML()+painelConfraternizacaoHTML();}
+function telaMissoes(){return '<h2>Missões</h2><p class="sub">Missões mensais para ganhar talentos e confraternização.</p>'+htmlMissoesSinalizar()+painelMissoesHTML()+painelConfraternizacaoHTML();}
 function telaEnvios(){return '<h2>Envios, notificações e eleição</h2><p class="sub">Grupo do WhatsApp, notificações individuais, fila de lançamentos e eleição com chapas.</p>'+painelEnviosHTML()+painelNotificacoesGrupoHTML()+painelEleicaoHTML();}
 
 function render(){aplicarTelefonesConfirmados();garantirColaboradoresPadrao();gerarMensalidadesAutomaticas();ordenarAlfabetico();renderNav();var telas={painel:telaPainel,socios:telaSocios,'partida-dia':telaPartidaDia,partidas:telaPartidas,estatisticas:telaEstatisticas,rankings:telaRankings,igrejas:telaIgrejas,queda:telaQueda,premios:telaPremios,capitaes:telaCapitaes,associacao:telaAssociacao,historia:telaHistoria,disciplina:telaDisciplina,assistente:telaAssistente,gestao:telaGestao,evolucao:telaEvolucao,uniformes:telaUniformes,talentos:telaTalentos,selos:telaSelos,missoes:telaMissoes,envios:telaEnvios,financeiro:telaFinanceiro,colaboradores:telaColaboradores,extratos:telaExtratos,dados:telaDados};
 document.getElementById('tela').innerHTML=(telas[telaAtual]||telaPainel)();
-var ligadores={painel:ligarPainel,socios:ligarSocios,'partida-dia':ligarPartidaDia,partidas:ligarPartidas,estatisticas:ligarEstatisticas,rankings:ligarRankings,igrejas:ligarIgrejas,queda:ligarQueda,premios:ligarPremios,capitaes:ligarCapitaes,associacao:ligarAssociacao,historia:ligarHistoria,disciplina:ligarDisciplina,assistente:ligarAssistente,gestao:ligarGestao,evolucao:ligarEvolucao,uniformes:ligarUniformes,talentos:ligarTalentos,selos:ligarPainel,missoes:ligarPainel,envios:ligarPainel,financeiro:ligarFinanceiro,colaboradores:ligarColaboradores,extratos:ligarExtratos,dados:ligarDados};
+var ligadores={painel:ligarPainel,socios:ligarSocios,'partida-dia':ligarPartidaDia,partidas:ligarPartidas,estatisticas:ligarEstatisticas,rankings:ligarRankings,igrejas:ligarIgrejas,queda:ligarQueda,premios:ligarPremios,capitaes:ligarCapitaes,associacao:ligarAssociacao,historia:ligarHistoria,disciplina:ligarDisciplina,assistente:ligarAssistente,gestao:ligarGestao,evolucao:ligarEvolucao,uniformes:ligarUniformes,talentos:ligarTalentos,selos:ligarPainel,missoes:function(){ligarPainel();ligarMissoesExtra();},envios:ligarPainel,financeiro:ligarFinanceiro,colaboradores:function(){ligarColaboradores();ligarColaboradoresExtra();},extratos:ligarExtratos,dados:ligarDados};
 if(ligadores[telaAtual])ligadores[telaAtual]();}
 
 /* ================= Estatísticas ================= */
@@ -1602,7 +1602,7 @@ function modalLancamento(existente,prefill){
 }
 function telaColaboradores(){
   var lista=estado.colaboradores.slice().sort(function(a,b){return a.nome.localeCompare(b.nome);});
-  return '<h2>Colaboradores</h2><p class="sub">Juiz, bandeirinhas, goleiros pagos e demais colaboradores. Pagar gera a saída no caixa.</p>'+
+  return htmlColaboradoresLogin()+'<h2>Colaboradores</h2><p class="sub">Juiz, bandeirinhas, goleiros pagos e demais colaboradores. Pagar gera a saída no caixa.</p>'+
   '<div class="acoes"><button type="button" class="btn" id="novo-colaborador">+ Novo colaborador</button></div>'+
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Função</th><th>Valor por baba</th><th>Telefone</th><th>Total já pago</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(c){
@@ -1879,7 +1879,49 @@ function pontosSociaisSocio(id){
   detalhe.total=detalhe.mensalidade+detalhe.disciplina+detalhe.presenca+detalhe.manual;
   return detalhe;
 }
-function telaRankings(){
+
+function rankingPeriodo(ano){
+ var mapa={};estado.socios.forEach(function(x){mapa[x.id]={s:x,jogos:0,v:0,e:0,d:0,gols:0,ass:0,pontos:0};});
+ (estado.partidas||[]).forEach(function(pt){if(ano&&String(pt.data||'').slice(0,4)!==String(ano))return;
+  var bay=Number(pt.placarBayern)||0,bor=Number(pt.placarBorussia)||0;
+  Object.keys(pt.times||{}).forEach(function(id){var m=mapa[id];if(!m)return;m.jogos++;var t=pt.times[id];
+   if(bay===bor){m.e++;m.pontos+=1;}else if((t==='bayern'&&bay>bor)||(t==='borussia'&&bor>bay)){m.v++;m.pontos+=3;}else m.d++;});
+  (pt.golsDetalhe||[]).forEach(function(g){if(mapa[g.autorId])mapa[g.autorId].gols++;if(g.assistenciaId&&mapa[g.assistenciaId])mapa[g.assistenciaId].ass++;});
+ });
+ return Object.values(mapa).sort(function(a,b){return b.pontos-a.pontos||b.v-a.v||b.gols-a.gols;});
+}
+function htmlRankingAnualHistorico(){
+ var ano=new Date().getFullYear(),anual=rankingPeriodo(ano),hist=rankingPeriodo(null);
+ function tab(titulo,lista){return '<div class="painel"><h3>'+titulo+'</h3><table><thead><tr><th>#</th><th>Sócio</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Gols</th></tr></thead><tbody>'+lista.slice(0,20).map(function(m,i){return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(m.s.nome)+'</strong></td><td>'+m.pontos+'</td><td>'+m.jogos+'</td><td>'+m.v+'</td><td>'+m.e+'</td><td>'+m.d+'</td><td>'+m.gols+'</td></tr>';}).join('')+'</tbody></table></div>';}
+ var maisD=anual.slice().sort(function(a,b){return b.d-a.d;})[0],maisE=anual.slice().sort(function(a,b){return b.e-a.e;})[0];
+ var menosFreq=anual.filter(function(m){return m.s.ativo!==false;}).sort(function(a,b){return a.jogos-b.jogos;})[0];
+ var trofeus=[['🏆 Troféu Tribo de Judá','vencedor do ranking geral do ano',anual[0]],['🎡 Troféu Maior Roda Dura do Ano','quem perdeu mais partidas',maisD],['🤝 Troféu do Empatado','maior número de empates do ano',maisE],['🏮 Troféu Lanterna','pior no ranking do baba',anual[anual.length-1]],['🚶 Troféu Incircunciso','menor frequência no ano',menosFreq]];
+ return tab('Ranking anual '+ano,anual)+tab('Ranking histórico, todos os anos do baba',hist)+
+ '<div class="painel"><h3>Troféus especiais do ano</h3>'+trofeus.map(function(t){return '<p>'+t[0]+', '+t[1]+': <strong>'+esc(t[2]?t[2].s.nome:'a definir')+'</strong></p>';}).join('')+
+ '<p>👑 Troféu Filhos de Jacó, os 12 mais bem colocados no ranking anual: <strong>'+anual.slice(0,12).map(function(m){return esc(m.s.nome);}).join(', ')+'</strong></p></div>';
+}
+function htmlMissoesSinalizar(){
+ var pend=(estado.missoesSinalizadas||[]).filter(function(x){return x.status==='pendente';});
+ return '<div class="painel"><h3>Missões sinalizadas pelo sócio, confirmação da diretoria</h3><p>Para missão que não tem verificação automática, tipo visitar igreja: o sócio sinaliza no painel dele, a diretoria confirma a etapa ou a missão completa e os talentos entram.</p>'+
+ (pend.length?pend.map(function(x){var so=socioPorId(x.socioId);return '<p><strong>'+esc(so?so.nome:'')+'</strong>, '+esc(x.missao)+' <button type="button" class="btn pequeno" data-confirmar-missao="'+x.id+'">Confirmar e lançar talentos</button> <button type="button" class="btn secundario pequeno" data-recusar-missao="'+x.id+'">Recusar</button></p>';}).join(''):'<p>Nenhuma missão aguardando confirmação.</p>')+
+ '<div class="acoes"><button type="button" class="btn" id="criar-missao">+ Criar missão nova</button></div></div>';
+}
+function ligarMissoesExtra(){
+ var cm=document.getElementById('criar-missao');if(cm)cm.addEventListener('click',function(){var nome=prompt('Nome da missão nova');if(!nome)return;var valor=Number(prompt('Quantos talentos vale?','10'))||10;estado.missoesCustom=estado.missoesCustom||[];estado.missoesCustom.push({nome:nome,valor:valor});salvar();render();alert('Missão criada: '+nome+', '+valor+' talentos.');});
+ document.querySelectorAll('[data-confirmar-missao]').forEach(function(b){b.addEventListener('click',function(){var x=(estado.missoesSinalizadas||[]).find(function(y){return y.id===b.dataset.confirmarMissao;});if(!x)return;x.status='confirmada';lancarTalento(x.socioId,Number(x.valor)||10,'Missão confirmada pela diretoria: '+x.missao,'missao-sinalizada-'+x.id);salvar();render();});});
+ document.querySelectorAll('[data-recusar-missao]').forEach(function(b){b.addEventListener('click',function(){var x=(estado.missoesSinalizadas||[]).find(function(y){return y.id===b.dataset.recusarMissao;});if(x)x.status='recusada';salvar();render();});});
+}
+function htmlColaboradoresLogin(){
+ return '<div class="painel"><h3>Login de colaboradores e convidados</h3><p>Crie acesso para colaborador, arbitragem e convidado, escolhendo o que cada um pode ver. No painel dele, o colaborador confirma que vai estar presente no baba.</p>'+
+ (estado.colaboradores||[]).map(function(c){return '<p><strong>'+esc(c.nome)+'</strong>, '+esc(c.funcao||'')+' · login: '+esc(c.login||'não criado')+' · pode ver: '+esc(c.podeVer||'escala e presença')+' · presença: <strong>'+esc(c.presencaConfirmada?'confirmada':'aguardando')+'</strong> <button type="button" class="btn secundario pequeno" data-login-colaborador="'+c.id+'">Criar login e permissões</button> <button type="button" class="btn pequeno" data-presenca-colaborador="'+c.id+'">Confirmar presença</button></p>';}).join('')+
+ '<h3>Troféus dos colaboradores e arbitragem</h3><p>🏆 Árbitro do ano, 🏆 Bandeirinha fiel, 🏆 Goleiro colaborador paredão, 🏆 Colaborador mais presente. A diretoria entrega no fim do ano pela escala e presença confirmada.</p></div>';
+}
+function ligarColaboradoresExtra(){
+ document.querySelectorAll('[data-login-colaborador]').forEach(function(b){b.addEventListener('click',function(){var c=estado.colaboradores.find(function(x){return x.id===b.dataset.loginColaborador;});if(!c)return;c.login=prompt('Login do colaborador/convidado',c.telefone||c.nome)||c.login;c.senhaColaborador=prompt('Senha de 4 dígitos','1234')||c.senhaColaborador;c.podeVer=prompt('O que ele pode ver? Ex.: escala, presença, troféus, pagamentos dele','escala, presença e troféus')||c.podeVer;salvar();render();});});
+ document.querySelectorAll('[data-presenca-colaborador]').forEach(function(b){b.addEventListener('click',function(){var c=estado.colaboradores.find(function(x){return x.id===b.dataset.presencaColaborador;});if(c)c.presencaConfirmada=true;salvar();render();});});
+}
+
+function telaRankings(){var __extraRanking=htmlRankingAnualHistorico();
   var mes=window.__mesRanking||hojeISO().slice(0,7);
   var futebol=estado.socios.filter(function(s){return s.ativo!==false;})
     .map(function(s){var e=estatisticasSocio(s.id);return{s:s,e:e,pontos:pontosFutebol(e)};})
@@ -1888,7 +1930,7 @@ function telaRankings(){
     .map(function(s){return{s:s,p:pontosSociaisSocio(s.id)};})
     .sort(function(a,b){return b.p.total-a.p.total;});
   var mensalidadesMes=(estado.mensalidades||[]).filter(function(m){return m.competencia===mes;});
-  return '<h2>Rankings</h2><p class="sub">Ranking do futebol, pelos resultados em campo, e ranking social, pelo comportamento na associação.</p>'+
+  return __extraRanking+'<h2>Rankings</h2><p class="sub">Ranking do futebol, pelos resultados em campo, e ranking social, pelo comportamento na associação.</p>'+
   '<div class="painel"><h3 style="margin-top:0">Ranking do futebol</h3>'+
   '<p style="color:var(--fraco)">Vitória vale 3 pontos, empate 1 ponto, derrota 0. Desempate por aproveitamento e gols.</p>'+
   (futebol.length?'<table><thead><tr><th>#</th><th>Sócio</th><th>Pontos</th><th>Jogos</th><th>V</th><th>E</th><th>D</th><th>Aprov.</th><th>Gols</th><th>Assist.</th></tr></thead><tbody>'+
