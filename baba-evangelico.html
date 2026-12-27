@@ -812,6 +812,44 @@ function fichaSocio(s){
 function novaPartidaDia(){
   return{data:hojeISO(),presentes:{},times:{},eventos:{},placarBayern:0,placarBorussia:0,observacoes:'',ordemAssinatura:[],capitaoBayern:'',capitaoBorussia:''};
 }
+
+function painelCheckinHTML(){
+  if(!partidaDia)return '';
+  partidaDia.checkin=partidaDia.checkin||{};
+  var ordem=partidaDia.ordemAssinatura||[];
+  var reservas=ordem.filter(function(id){return !partidaDia.times[id];});
+  return '<div class="painel"><h3 style="margin-top:0">Check-in da diretoria, faltas e reservas</h3>'+
+  '<p>A diretoria faz o check-in de quem chegou ao campo. Se alguém faltar, tire do time e suba o reserva. A diretoria pode mexer na divisão no início da partida e no intervalo, nas substituições.</p>'+
+  '<div class="acoes"><button type="button" class="btn" id="modo-reservas-inteiro">Dividir baba inteiro já destinando reservas</button>'+
+  '<button type="button" class="btn secundario" id="modo-reservas-intervalo">Reservas entram só no intervalo</button></div>'+
+  '<p>Modo atual: <strong>'+(partidaDia.modoReservas==='intervalo'?'reservas no intervalo':'divisão inteira com reservas destinados')+'</strong>.</p>'+
+  '<table><thead><tr><th>Sócio</th><th>Time</th><th>Check-in</th><th>Ação</th></tr></thead><tbody>'+
+  ordem.map(function(id){var socio=socioPorId(id);if(!socio)return '';
+    return '<tr><td><strong>'+esc(socio.nome)+'</strong></td><td>'+(partidaDia.times[id]||'reserva')+'</td><td>'+(partidaDia.checkin[id]?'chegou':'aguardando')+'</td>'+
+    '<td><button type="button" class="btn pequeno" data-checkin="'+id+'">Check-in</button> '+
+    '<button type="button" class="btn pequeno secundario" data-faltou="'+id+'">Faltou, subir reserva</button></td></tr>';}).join('')+
+  '</tbody></table><p>Reservas aguardando: '+reservas.map(function(id){return esc(nomeSocio(id));}).join(', ')+'.</p></div>';
+}
+function ligarCheckin(){
+  var inteiro=document.getElementById('modo-reservas-inteiro');
+  if(inteiro)inteiro.addEventListener('click',function(){partidaDia.modoReservas='inteiro';salvar();render();alert('Divisão inteira: reservas já ficam destinados a Bayern ou Borussia desde o início.');});
+  var intervalo=document.getElementById('modo-reservas-intervalo');
+  if(intervalo)intervalo.addEventListener('click',function(){partidaDia.modoReservas='intervalo';salvar();render();alert('Reservas entram só no intervalo, nas substituições.');});
+  document.querySelectorAll('[data-checkin]').forEach(function(b){
+    b.addEventListener('click',function(){partidaDia.checkin=partidaDia.checkin||{};partidaDia.checkin[b.dataset.checkin]=true;partidaDia.presentes[b.dataset.checkin]=true;salvar();render();});
+  });
+  document.querySelectorAll('[data-faltou]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var id=b.dataset.faltou,time=partidaDia.times[id];
+      partidaDia.presentes[id]=false;delete partidaDia.times[id];
+      var reserva=(partidaDia.ordemAssinatura||[]).find(function(x){return x!==id&&partidaDia.presentes[x]&&!partidaDia.times[x];});
+      if(time&&reserva){partidaDia.times[reserva]=time;alert(nomeSocio(id)+' faltou. '+nomeSocio(reserva)+' subiu da reserva para o '+(time==='bayern'?'Bayern':'Borussia')+'.');}
+      else alert(nomeSocio(id)+' marcado como faltou.');
+      salvar();render();
+    });
+  });
+}
+
 function telaPartidaDia(){
   if(!partidaDia)partidaDia=novaPartidaDia();
   var ativos=estado.socios.filter(function(s){return s.ativo!==false;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
@@ -832,7 +870,7 @@ function telaPartidaDia(){
     }).join(''):'<p class="vazio">Ninguém neste time ainda.</p>')+'</div>';
   }
   var semTime=presentes.filter(function(s){return !partidaDia.times[s.id];});
-  return '<h2>Partida do dia</h2><p class="sub">Marque quem assinou a lista, divida os times e registre gols, assistências, passes e cartões.</p>'+
+  return '<h2>Partida do dia</h2>'+painelCheckinHTML()+'<p class="sub">Marque quem assinou a lista, divida os times e registre gols, assistências, passes e cartões.</p>'+
   '<div class="painel"><div class="filtros">'+campo('Data da partida','pd-data',partidaDia.data,'date')+
   campo('Placar Bayern','pd-placar-bayern',partidaDia.placarBayern,'number','min="0" style="width:90px"')+
   campo('Placar Borussia','pd-placar-borussia',partidaDia.placarBorussia,'number','min="0" style="width:90px"')+'</div>'+
@@ -882,7 +920,7 @@ function lerPartidaDia(){
     partidaDia.eventos[partes[0]][partes[1]]=Number(input.value)||0;
   });
 }
-function ligarPartidaDia(){ligarAprovados2();ligarResenhaVideo();ligarAreaSocio();ligarCadastroLink();
+function ligarPartidaDia(){ligarCheckin();ligarAprovados2();ligarResenhaVideo();ligarAreaSocio();ligarCadastroLink();
   document.querySelectorAll('[data-presente]').forEach(function(caixa){
     caixa.addEventListener('change',function(){lerPartidaDia();
       if(caixa.checked&&Object.keys(partidaDia.presentes).filter(function(id){return partidaDia.presentes[id];}).length>=32){
