@@ -528,13 +528,44 @@ function escalacaoProvavelHTML(){
   return '<section class="painel"><h3 style="margin-top:0">Escalação provável e palpite do baba</h3>'+
   '<p><strong>Bayern provável:</strong> '+nomes(bayern)+'</p><p><strong>Borussia provável:</strong> '+nomes(borussia)+'</p>'+
   '<p><strong>Palpite pela força dos cards:</strong> Bayern '+palpiteBayern+' x '+palpiteBorussia+' Borussia. É só palpite, quem decide é a divisão dos capitães e a diretoria pode interferir.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="abrir-divisao-capitaes">Abrir divisão para os capitães no painel deles</button>'+
+  '<div class="acoes"><button type="button" class="btn" id="abrir-divisao-capitaes">Abrir divisão para os capitães no painel deles</button><label><input type="checkbox" id="manter-capitao-vencedor" checked> Manter capitão vencedor da última partida começando, se assinou e está liberado</label><button type="button" class="btn secundario" id="sortear-capitao-comeca">Sortear quem começa chamando</button>'+
   '<button type="button" class="btn secundario" id="arquivo-temporada">Arquivo da temporada</button></div></section>';
 }
+
+function capitaoVencedorUltimaPartida(){
+  var ultima=estado.partidas.slice().sort(function(a,b){return a.data<b.data?1:-1;})[0];
+  if(!ultima||ultima.placarBayern===ultima.placarBorussia)return '';
+  return ultima.placarBayern>ultima.placarBorussia?ultima.capitaoBayern:ultima.capitaoBorussia;
+}
+function capitaoPodeComecar(id){
+  if(!id||!partidaDia)return false;
+  var assinou=(partidaDia.ordemAssinatura||[]).includes(id)||partidaDia.capitaoBayern===id||partidaDia.capitaoBorussia===id;
+  var hoje=partidaDia.data||hojeISO();
+  var suspenso=(estado.sancoes||[]).some(function(x){return x.socioId===id&&x.tipo==='Suspensão'&&(!x.inicio||x.inicio<=hoje)&&(!x.fim||x.fim>=hoje);});
+  var ultima=estado.partidas.slice().sort(function(a,b){return a.data<b.data?1:-1;})[0];
+  var vermelho=false;
+  if(ultima){var eu=(ultima.escalacao||[]).find(function(x){return x.socioId===id;});vermelho=!!(eu&&Number(eu.cartoesVermelhos)>0);}
+  return assinou&&!suspenso&&!vermelho;
+}
+function sortearCapitaoComeca(){
+  if(!partidaDia||!partidaDia.capitaoBayern||!partidaDia.capitaoBorussia){alert('Escolha os dois capitães primeiro.');return;}
+  var vencedor=capitaoVencedorUltimaPartida();
+  var manter=document.getElementById('manter-capitao-vencedor');
+  if(manter&&manter.checked&&capitaoPodeComecar(vencedor)&&
+    (vencedor===partidaDia.capitaoBayern||vencedor===partidaDia.capitaoBorussia)){
+    partidaDia.capitaoComecouChamando=vencedor;
+    alert('Regra mantida: '+nomeSocio(vencedor)+' ganhou a última partida, assinou e está liberado. Ele começa chamando.');
+  }else{
+    partidaDia.capitaoComecouChamando=Math.random()<0.5?partidaDia.capitaoBayern:partidaDia.capitaoBorussia;
+    alert('Sorteio feito: '+nomeSocio(partidaDia.capitaoComecouChamando)+' começa chamando.');
+  }
+  salvar();render();
+}
+
 function abrirDivisaoCapitaes(){
   if(!partidaDia||!partidaDia.capitaoBayern||!partidaDia.capitaoBorussia){alert('Escolha os dois técnicos capitães na Partida do dia primeiro.');return;}
   estado.divisaoAtual={data:partidaDia.data,capitaoBayern:partidaDia.capitaoBayern,capitaoBorussia:partidaDia.capitaoBorussia,
-  presentes:(partidaDia.ordemAssinatura||[]).slice(),times:{},posicoes:{},turno:'bayern',fechada:false};
+  presentes:(partidaDia.ordemAssinatura||[]).slice(),times:{},posicoes:{},turno:(partidaDia.capitaoComecouChamando===partidaDia.capitaoBorussia?'borussia':'bayern'),fechada:false};
   estado.divisaoAtual.times[partidaDia.capitaoBayern]='bayern';
   estado.divisaoAtual.times[partidaDia.capitaoBorussia]='borussia';
   salvar();alert('Divisão aberta. Cada capitão entra no painel dele em /socio e escolhe um jogador por vez, já definindo a posição. A diretoria pode interferir e fechar a divisão no aplicativo.');
@@ -613,7 +644,7 @@ function telaPainel(){
   '<button type="button" class="btn secundario" id="painel-socio">Cadastrar sócio</button>'+
   '<button type="button" class="btn secundario" id="painel-lancamento">Lançar no caixa</button></div></div>';
 }
-function ligarPainel(){var re=document.getElementById('relatorio-estreia');if(re)re.addEventListener('click',relatorioEstreia);var te=document.getElementById('teste-estreia');if(te)te.addEventListener('click',testeEstreia);var ac=document.getElementById('avisos-cobranca');if(ac)ac.addEventListener('click',avisosCobrancaWhatsApp);var adc=document.getElementById('abrir-divisao-capitaes');if(adc)adc.addEventListener('click',abrirDivisaoCapitaes);var at=document.getElementById('arquivo-temporada');if(at)at.addEventListener('click',arquivoTemporada);
+function ligarPainel(){var re=document.getElementById('relatorio-estreia');if(re)re.addEventListener('click',relatorioEstreia);var te=document.getElementById('teste-estreia');if(te)te.addEventListener('click',testeEstreia);var ac=document.getElementById('avisos-cobranca');if(ac)ac.addEventListener('click',avisosCobrancaWhatsApp);var adc=document.getElementById('abrir-divisao-capitaes');if(adc)adc.addEventListener('click',abrirDivisaoCapitaes);var at=document.getElementById('arquivo-temporada');if(at)at.addEventListener('click',arquivoTemporada);var sc=document.getElementById('sortear-capitao-comeca');if(sc)sc.addEventListener('click',sortearCapitaoComeca);
   document.getElementById('painel-partida').addEventListener('click',function(){irPara('partida-dia');});
   document.getElementById('painel-socio').addEventListener('click',function(){modalSocio(null);});
   document.getElementById('painel-lancamento').addEventListener('click',function(){modalLancamento(null);});
