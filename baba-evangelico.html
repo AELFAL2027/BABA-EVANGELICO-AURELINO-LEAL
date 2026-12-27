@@ -662,7 +662,7 @@ function telaSocios(){
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
       return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+(socioImpedido(s.id,hojeISO())?' <span class="badge vermelho">impedido</span>':'')+
-      (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+
+      (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+(s.isentoMensalidade?' <span class="badge">isento de mensalidade</span>':'')+
       (sancaoAtiva(s.id)?' <span class="badge vermelho">suspenso</span>':'')+
       (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td>'+
       '<td>'+esc(s.igreja||'')+'</td><td>'+(s.nascimento?idadeDe(s.nascimento):(s.idade||''))+'</td><td>'+esc(s.posicao||'')+'</td>'+
@@ -728,7 +728,7 @@ function modalSocio(existente){
     selectCampo('Uniforme Borussia','s-uni-borussia',[['sim','Já tem'],['nao','Faltando']],s.uniformeBorussia?'sim':'nao')+
     campo('Afastado por lesão até','s-afastado',s.afastadoAte||'','date')+
     campo('Motivo do afastamento','s-afastado-motivo',s.afastadoMotivo||'')+selectCampo('Quem indicou este sócio','s-indicado-por',[['','Indicação direta ou não sei']].concat(estado.socios.filter(function(x){return !existente||x.id!==existente.id;}).map(function(x){return[x.id,x.nome];})),s.indicadoPor||'')+
-    selectCampo('É membro da diretoria','s-diretoria',[['nao','Não'],['sim','Sim, é da diretoria']],s.membroDiretoria?'sim':'nao')+selectCampo('Cargo na diretoria, se sim','s-cargo-diretoria',['','Presidente','Vice-presidente','Tesoureiro','Secretário','Diretor de esporte','Diretor social','Conselheiro','Outro'],s.cargoDiretoria||'')+selectCampo('É técnico capitão','s-capitao',[['nao','Não'],['sim','Sim, divide o baba']],s.tecnicoCapitao?'sim':'nao')+selectCampo('Membro da comissão disciplinar','s-comissao',[['nao','Não'],['sim','Sim, é membro da comissão']],s.comissaoDisciplinar?'sim':'nao')+
+    selectCampo('É membro da diretoria','s-diretoria',[['nao','Não'],['sim','Sim, é da diretoria']],s.membroDiretoria?'sim':'nao')+selectCampo('Cargo na diretoria, se sim','s-cargo-diretoria',['','Presidente','Vice-presidente','Tesoureiro','Secretário','Diretor de esporte','Diretor social','Conselheiro','Outro'],s.cargoDiretoria||'')+selectCampo('É técnico capitão','s-capitao',[['nao','Não'],['sim','Sim, divide o baba']],s.tecnicoCapitao?'sim':'nao')+selectCampo('Isento de mensalidade','s-isento',[['nao','Não, paga mensalidade'],['sim','Sim, isento de mensalidade']],s.isentoMensalidade?'sim':'nao')+selectCampo('Membro da comissão disciplinar','s-comissao',[['nao','Não'],['sim','Sim, é membro da comissão']],s.comissaoDisciplinar?'sim':'nao')+
     '</div><label style="margin-top:10px">Endereço<input id="s-endereco" value="'+esc(s.endereco||'')+'"></label>'+
     '<label style="margin-top:10px">Observações<textarea id="s-obs" rows="2">'+esc(s.observacoes||'')+'</textarea></label>'+
     '<div class="acoes"><button type="button" class="btn" id="s-salvar">Salvar sócio</button>'+
@@ -748,7 +748,7 @@ function modalSocio(existente){
       posicao:valorCampo('s-posicao'),posicoes:outrasPosicoesSelecionadas(),ativo:valorCampo('s-ativo')==='sim',endereco:valorCampo('s-endereco'),
       observacoes:valorCampo('s-obs'),numeroCamisa:valorCampo('s-numero'),tamanhoCamisa:valorCampo('s-tamanho-camisa'),nivelTecnico:Math.min(10,Math.max(1,Number(valorCampo('s-nivel'))||5)),perna:valorCampo('s-perna'),ataque:Math.min(99,Math.max(1,Number(valorCampo('s-ataque'))||70)),meioCampo:Math.min(99,Math.max(1,Number(valorCampo('s-meio'))||70)),defesa:Math.min(99,Math.max(1,Number(valorCampo('s-defesa'))||70)),velocidade:Math.min(99,Math.max(1,Number(valorCampo('s-velocidade'))||70)),
       uniformeBayern:valorCampo('s-uni-bayern')==='sim',uniformeBorussia:valorCampo('s-uni-borussia')==='sim',
-      afastadoAte:valorCampo('s-afastado'),afastadoMotivo:valorCampo('s-afastado-motivo'),indicadoPor:valorCampo('s-indicado-por'),membroDiretoria:valorCampo('s-diretoria')==='sim',cargoDiretoria:valorCampo('s-diretoria')==='sim'?valorCampo('s-cargo-diretoria'):'',tecnicoCapitao:valorCampo('s-capitao')==='sim',comissaoDisciplinar:valorCampo('s-comissao')==='sim'};
+      afastadoAte:valorCampo('s-afastado'),afastadoMotivo:valorCampo('s-afastado-motivo'),indicadoPor:valorCampo('s-indicado-por'),membroDiretoria:valorCampo('s-diretoria')==='sim',cargoDiretoria:valorCampo('s-diretoria')==='sim'?valorCampo('s-cargo-diretoria'):'',tecnicoCapitao:valorCampo('s-capitao')==='sim',comissaoDisciplinar:valorCampo('s-comissao')==='sim',isentoMensalidade:valorCampo('s-isento')==='sim'};
     if(existente)Object.assign(existente,dados);
     else estado.socios.push(Object.assign({id:uid()},dados));
     salvar();fecharModal();render();
@@ -1460,7 +1460,7 @@ function ligarRankings(){
     var mes=window.__mesRanking||hojeISO().slice(0,7);
     var dia=String(estado.config.diaVencimento||10).padStart(2,'0');
     var criadas=0;
-    estado.socios.filter(function(s){return s.ativo!==false;}).forEach(function(s){
+    estado.socios.filter(function(s){return s.ativo!==false&&!s.isentoMensalidade;}).forEach(function(s){
       var existe=estado.mensalidades.some(function(m){return m.socioId===s.id&&m.competencia===mes;});
       if(!existe){
       var credito=Number(s.creditoMensalidade)||0;
@@ -3360,6 +3360,8 @@ function gerarCardEscalacao(){
 
 /* ================= Impedimento por mensalidade ================= */
 function socioImpedido(id,dataReferencia){
+  var socio=socioPorId(id);
+  if(socio&&socio.isentoMensalidade)return false;
   if(estado.config.bloquearInadimplente===false)return false;
   var data=dataReferencia||hojeISO();
   return (estado.mensalidades||[]).some(function(m){

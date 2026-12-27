@@ -261,7 +261,7 @@ const manipulador=async(req,res)=>{
     if(assinatura.assinaturas.length>=32){banco.estado.listaEspera=banco.estado.listaEspera||[];if(!banco.estado.listaEspera.includes(socio.id))banco.estado.listaEspera.push(socio.id);banco.revisao++;gravar();responder(res,201,{ok:true,espera:true,mensagem:socio.nome+', a lista encheu com 32. Você entrou na lista de espera e sobe se alguém desistir.'});return;}if(false){
       responder(res,403,{erro:'Lista cheia: limite de 32 pessoas.'});return;}
     const hoje=assinatura.data;
-    const impedidoMensalidade=estado.config&&estado.config.bloquearInadimplente!==false&&
+    const impedidoMensalidade=!socio.isentoMensalidade&&estado.config&&estado.config.bloquearInadimplente!==false&&
       (estado.mensalidades||[]).some(m=>m.socioId===socio.id&&!m.pagamento&&m.vencimento<hoje);
     if(impedidoMensalidade){
       responder(res,403,{erro:socio.nome+', você está impedido de assinar: mensalidade atrasada. Procure a tesouraria.'});return;}
@@ -318,7 +318,8 @@ const manipulador=async(req,res)=>{
     const pontos=vitorias*3+empates;
     const dividas=(estado.dividas||[]).filter(d=>d.socioId===socio.id&&!d.pagamento);
     let html='<h2>Olá, '+socio.nome+'</h2><p>Este é o seu painel no Baba Evangélico.</p>';
-    if(devendo)html+='<div style="background:#7f1d1d;border:1px solid #fca5a5;border-radius:12px;padding:12px"><strong>Aviso de cobrança:</strong> você tem '+devendo+' mensalidade(s) em aberto. Procure a tesouraria para regularizar e não ficar impedido de assinar.</div>';
+    if(socio.isentoMensalidade)html+='<p><strong>Mensalidade:</strong> você é isento de mensalidade.</p>';
+    if(devendo&&!socio.isentoMensalidade)html+='<div style="background:#7f1d1d;border:1px solid #fca5a5;border-radius:12px;padding:12px"><strong>Aviso de cobrança:</strong> você tem '+devendo+' mensalidade(s) em aberto. Procure a tesouraria para regularizar e não ficar impedido de assinar.</div>';
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
     html+='<p><strong>Meu histórico:</strong> '+partidas.length+' jogo(s), '+vitorias+' vitória(s), '+empates+' empate(s), '+derrotas+' derrota(s), '+pontos+' ponto(s), '+gols+' gol(s), '+assistencias+' assistência(s), '+amarelos+' amarelo(s), '+vermelhos+' vermelho(s).</p>';
