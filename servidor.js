@@ -77,7 +77,7 @@ const manipulador=async(req,res)=>{
     res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Melhor do baba</title></head>'+
       '<body style="font-family:Arial;max-width:520px;margin:32px auto;padding:0 16px;background:#f3f6f3">'+
       '<h1 style="color:#14532d">Votação do baba</h1><p>Baba de '+votacao.data+'. Só vota quem foi ao baba neste dia, um voto por pessoa. Dê as notas nos jogadores, nos goleiros e na arbitragem, e escolha o bola cheia e o bola murcha.</p>'+
-      '<label>Quem é você?<select id="votante" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.elegiveis)+'</select></label>'+
+      '<label>Seu WhatsApp cadastrado<input id="whatsapp" inputmode="tel" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+'<label>Sua senha de 4 dígitos<input id="pin" inputmode="numeric" maxlength="4" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+'<label>Quem é você?<select id="votante" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.elegiveis)+'</select></label>'+
       (votacao.modo==='notas'
         ? '<div id="notas"></div>'
         : '<label>Melhor do baba<select id="candidato" style="width:100%;padding:12px;margin:8px 0 16px">'+opcoes(votacao.candidatos)+'</select></label>')+
@@ -97,7 +97,7 @@ const manipulador=async(req,res)=>{
       'return "<label>"+dados.nomes[id]+" nota de 0 a 10<input data-nota=\""+id+"\" type=\"number\" min=\"0\" max=\"10\" step=\"0.5\" style=\"width:100%;padding:12px;margin:8px 0 16px\"></label>";}).join("");}'+
       'document.getElementById("votante").onchange=desenharNotas;desenharNotas();'+
       'document.getElementById("votar").onclick=async function(){'+
-      'var corpo={codigo:"'+codigo+'",votanteId:document.getElementById("votante").value,bolaCheiaId:document.getElementById("bola-cheia").value,bolaMurchaId:document.getElementById("bola-murcha").value};'+
+      'var corpo={codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,votanteId:document.getElementById("votante").value,bolaCheiaId:document.getElementById("bola-cheia").value,bolaMurchaId:document.getElementById("bola-murcha").value};'+
       'if(dados.modo==="notas"){corpo.notas={};document.querySelectorAll("[data-nota]").forEach(function(i){if(i.value!=="")corpo.notas[i.dataset.nota]=Number(i.value);});}'+
       'else corpo.candidatoId=document.getElementById("candidato").value;'+
       'var r=await fetch("/api/votar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});'+
@@ -109,6 +109,12 @@ const manipulador=async(req,res)=>{
     const votacao=banco.estado&&banco.estado.votacaoAtual;
     if(!votacao||votacao.codigo!==corpo.codigo||!votacao.aberta){
       responder(res,403,{erro:'Votação fechada.'});return;}
+    const votante=(banco.estado.socios||[]).find(x=>x.id===corpo.votanteId);
+    const digV=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    if(!votante||String(votante.telefone||'').replace(/\D/g,'').replace(/^55/,'')!==digV||!digV){
+      responder(res,403,{erro:'WhatsApp não confere com o cadastro do votante.'});return;}
+    if(votante.pinSocio&&String(corpo.pin||'')!==String(votante.pinSocio)){
+      responder(res,403,{erro:'Senha de 4 dígitos não confere. Procure a diretoria.'});return;}
     if(!votacao.elegiveis.includes(corpo.votanteId)){
       responder(res,403,{erro:'Só vota quem foi ao baba neste dia.'});return;}
     if(votacao.modo==='notas'){
@@ -155,7 +161,7 @@ const manipulador=async(req,res)=>{
       ['pastor','Pastor'],['cargoIgreja','Cargo na igreja'],['funcaoIgreja','Função na igreja'],
       ['timeTorce','Time que torce'],['posicao','Posição preferencial'],['posicoes','Outras posições, até três'],
       ['numeroCamisa','Número da camisa'],['tamanhoCamisa','Tamanho da camisa, P M G GG'],
-      ['perna','Perna que chuta']];
+      ['perna','Perna que chuta'],['pin','Senha de 4 dígitos recebida da diretoria, se já tiver']];
     res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadastro do sócio</title></head>'+
       '<body style="font-family:Arial;max-width:560px;margin:24px auto;padding:0 16px;background:#fff8e6">'+
       '<h1 style="color:#3a2c05">Baba Evangélico</h1><p>Preencha seus dados para a associação. Deus abençoe!</p>'+
@@ -187,11 +193,13 @@ const manipulador=async(req,res)=>{
       timeTorce:corpo.timeTorce||'',posicao:corpo.posicao||'',posicoes:corpo.posicoes||'',
       numeroCamisa:corpo.numeroCamisa||'',tamanhoCamisa:corpo.tamanhoCamisa||'',perna:corpo.perna||'',
       ativo:true};
+    if(socio&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
+      responder(res,403,{erro:'Senha de 4 dígitos não confere para este WhatsApp. Procure a diretoria.'});return;}
     if(socio)Object.assign(socio,dados);
-    else{socio=Object.assign({id:'socio-'+Date.now()},dados);estado.socios.push(socio);
+    else{socio=Object.assign({id:'socio-'+Date.now(),pinSocio:String(Math.floor(1000+Math.random()*9000))},dados);estado.socios.push(socio);
       estado.filaQueda.unshift(socio.id);}
     banco.estado=estado;banco.revisao++;gravar();
-    responder(res,201,{mensagem:'Cadastro recebido, '+socio.nome+'. Deus abençoe! A diretoria vai conferir seus dados.'});return;
+    responder(res,201,{mensagem:'Cadastro recebido, '+socio.nome+'. Sua senha de 4 dígitos é '+socio.pinSocio+'. Guarde para assinar e votar. Deus abençoe!'});return;
   }
 
   if(url.pathname.startsWith('/assinar/')){
@@ -205,10 +213,10 @@ const manipulador=async(req,res)=>{
       '<body style="font-family:Arial;max-width:520px;margin:32px auto;padding:0 16px;background:#f3f6f3">'+
       '<h1 style="color:#14532d">Assinar o baba</h1><p>Baba de '+assinatura.data+'. Informe o WhatsApp cadastrado na associação para assinar a lista.</p>'+
       '<label>Seu WhatsApp com DDD<input id="whatsapp" inputmode="tel" placeholder="73 99999-9999" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+
-      '<button id="assinar" style="width:100%;padding:14px;background:#14532d;color:#fff;border:0;border-radius:10px;font-size:1rem">Assinar a lista</button>'+
+      '<label>Sua senha de 4 dígitos<input id="pin" inputmode="numeric" maxlength="4" placeholder="0000" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+'<button id="assinar" style="width:100%;padding:14px;background:#14532d;color:#fff;border:0;border-radius:10px;font-size:1rem">Assinar a lista</button>'+
       '<p id="msg"></p><script>'+
       'document.getElementById("assinar").onclick=async function(){'+
-      'var r=await fetch("/api/assinar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value})});'+
+      'var r=await fetch("/api/assinar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value})});'+
       'var d=await r.json();document.getElementById("msg").textContent=d.mensagem||d.erro||"";};'+
       '</script></body></html>');return;
   }
@@ -223,6 +231,8 @@ const manipulador=async(req,res)=>{
       String(s.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos.length>=10);
     if(!socio){
       responder(res,404,{erro:'WhatsApp não encontrado no cadastro. Procure a diretoria para cadastrar seu número.'});return;}
+    if(socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
+      responder(res,403,{erro:'Senha de 4 dígitos não confere para este WhatsApp. Procure a diretoria.'});return;}
     assinatura.assinaturas=assinatura.assinaturas||[];
     if(assinatura.assinaturas.includes(socio.id)){
       responder(res,409,{erro:socio.nome+', você já assinou a lista deste baba.'});return;}

@@ -3283,7 +3283,7 @@ function telaAssociacao(){
   selectCampo('Convidado por','vis-convidante',[['','Sem convidante']].concat(estado.socios.map(function(s){return[s.id,s.nome];})),'')+'</div>'+
   '<p style="color:var(--fraco)">Com 10 reservas sócios no dia, não se chama convidado. Quem está para cair na lista de queda e o técnico capitão do dia também não podem convidar. '+
   'Limite de um convite por sócio no mês e o convidado só pode ser convidado uma vez no mês. No mês seguinte, pode de novo.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="vis-salvar">Registrar visitante e taxa</button></div>'+
+  '<div class="acoes"><button type="button" class="btn" id="senhas-socios">Gerar senhas de 4 dígitos dos sócios</button><button type="button" class="btn" id="vis-salvar">Registrar visitante e taxa</button></div>'+
   (estado.visitantes.length?'<table><thead><tr><th>Data</th><th>Visitante</th><th>Taxa</th><th>Ações</th></tr></thead><tbody>'+
     estado.visitantes.slice().reverse().map(function(v){return '<tr><td>'+fmtData(v.data)+'</td><td>'+esc(v.nome)+'</td><td>'+fmtMoeda(v.taxa)+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-vis-socio="'+v.id+'">Virar sócio</button></td></tr>';}).join('')+'</tbody></table>'
@@ -4272,6 +4272,18 @@ function htmlVotacaoCraque(){
     '<div class="acoes"><button type="button" class="btn secundario" id="votacao-whatsapp">Lançar link no grupo do WhatsApp</button></div>':'')
     :'<p class="vazio">Nenhuma votação aberta.</p>');
 }
+
+function gerarSenhasSocios(){
+  var geradas=0;
+  estado.socios.forEach(function(s){
+    if(s.ativo!==false&&!s.pinSocio){s.pinSocio=String(Math.floor(1000+Math.random()*9000));geradas++;}});
+  salvar();render();
+  var lista=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){
+    return '<p><strong>'+esc(s.nome)+'</strong>: senha '+esc(s.pinSocio||'sem senha')+
+    (s.telefone?' <a target="_blank" href="'+linkWhatsApp(s.telefone,'Olá '+s.nome+', sua senha de 4 dígitos do Baba Evangélico é '+s.pinSocio+'. Use com seu WhatsApp cadastrado para assinar a lista, votar e atualizar cadastro. Não compartilhe.')+'">Enviar no WhatsApp</a>':' <span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
+  abrirModal('<h3 style="margin-top:0">Senhas de 4 dígitos dos sócios</h3><p>'+geradas+' senha(s) nova(s) gerada(s). Cada senha vale só com o WhatsApp cadastrado do sócio. Assinatura e votação aceitam uma vez por sócio.</p>'+lista);
+}
+
 function telaGestao(){estado.amistosos=estado.amistosos||[];estado.happyHours=estado.happyHours||[];
   estado.votosCraque=estado.votosCraque||[];estado.galeria=estado.galeria||[];
   estado.devocionais=estado.devocionais||[];estado.escalaFuncoes=estado.escalaFuncoes||[];
