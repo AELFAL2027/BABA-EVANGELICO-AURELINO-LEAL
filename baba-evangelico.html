@@ -3796,8 +3796,8 @@ function ligarSyncBaba(){
     abrirModal('<h3 style="margin-top:0">Login da diretoria</h3><div class="grade">'+
       campo('Endereço do servidor','sync-servidor',syncBaba.servidor||'http://localhost:3001')+
       campo('Nome','sync-nome','')+campo('Senha','sync-senha','','password')+
-      selectCampo('Papel no primeiro acesso','sync-papel',['presidente','tesoureiro','secretario'],'presidente')+
-      '</div><p style="color:var(--fraco)">O primeiro usuário criado vira presidente. Depois ele cadastra os demais em Usuários da diretoria.</p>'+
+      selectCampo('Papel no primeiro acesso','sync-papel',['presidente','vice-presidente','tesoureiro','secretario','diretor-esporte'],'vice-presidente')+
+      '</div><p style="color:var(--fraco)">Presidente e vice-presidente têm a mesma prerrogativa de administrador. Depois eles cadastram os demais em Usuários da diretoria, definindo o que cada um pode ver e fazer.</p>'+
       '<div class="acoes"><button type="button" class="btn" id="sync-login">Entrar</button>'+
       '<button type="button" class="btn secundario" id="sync-registrar">Primeiro acesso</button>'+
       '<button type="button" class="btn secundario" id="sync-cancelar">Cancelar</button></div>');
@@ -3828,15 +3828,26 @@ function ligarSyncBaba(){
     if(!syncBaba.token){alert('Entre primeiro.');return;}
     apiBaba('/api/usuarios').then(function(dados){
       abrirModal('<h3 style="margin-top:0">Usuários da diretoria</h3>'+
-        dados.usuarios.map(function(u){return '<p><strong>'+esc(u.nome)+'</strong>, '+esc(u.papel)+'</p>';}).join('')+
+        dados.usuarios.map(function(u){var p=u.permissoes||{};var lista=['presidente','vice-presidente'].includes(u.papel)?'vê e faz tudo':Object.keys(p).filter(function(k){return p[k];}).join(', ')||'só visualizar';return '<p><strong>'+esc(u.nome)+'</strong>, '+esc(u.papel)+': '+esc(lista)+'</p>';}).join('')+
         '<div class="grade">'+campo('Nome','nu-nome','')+campo('Senha','nu-senha','','password')+
-        selectCampo('Papel','nu-papel',['presidente','tesoureiro','secretario'],'secretario')+'</div>'+
+        selectCampo('Papel','nu-papel',['presidente','vice-presidente','tesoureiro','secretario','diretor-esporte','diretor-social','conselheiro'],'secretario')+
+        '<p><strong>Presidente e vice-presidente:</strong> veem e fazem tudo, inclusive cadastrar usuários.</p>'+
+        '<label><input type="checkbox" id="perm-financeiro"> Pode ver e mexer no financeiro</label>'+
+        '<label><input type="checkbox" id="perm-socios" checked> Pode ver e mexer nos sócios e cadastro</label>'+
+        '<label><input type="checkbox" id="perm-partida" checked> Pode ver e mexer na partida, divisão e súmula</label>'+
+        '<label><input type="checkbox" id="perm-disciplina"> Pode ver e mexer na disciplina</label>'+
+        '<label><input type="checkbox" id="perm-relatorios" checked> Pode ver relatórios e rankings</label>'+'</div>'+
         '<div class="acoes"><button type="button" class="btn" id="nu-criar">Criar usuário</button>'+
         '<button type="button" class="btn secundario" id="nu-fechar">Fechar</button></div>');
       document.getElementById('nu-fechar').addEventListener('click',fecharModal);
       document.getElementById('nu-criar').addEventListener('click',function(){
         apiBaba('/api/usuarios',{method:'POST',body:JSON.stringify({nome:valorCampo('nu-nome'),
-          senha:document.getElementById('nu-senha').value,papel:valorCampo('nu-papel')})})
+          senha:document.getElementById('nu-senha').value,papel:valorCampo('nu-papel'),
+          permissoes:{financeiro:document.getElementById('perm-financeiro').checked,
+          socios:document.getElementById('perm-socios').checked,
+          partida:document.getElementById('perm-partida').checked,
+          disciplina:document.getElementById('perm-disciplina').checked,
+          relatorios:document.getElementById('perm-relatorios').checked}})})
         .then(function(){fecharModal();alert('Usuário criado.');})
         .catch(function(erro){alert(erro.message);});
       });

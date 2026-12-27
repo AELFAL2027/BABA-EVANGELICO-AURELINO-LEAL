@@ -375,16 +375,16 @@ const manipulador=async(req,res)=>{
   const autenticado=usuarioDoToken(req);
   if(!autenticado){responder(res,401,{erro:'Faça login.'});return;}
   if(url.pathname==='/api/usuarios'&&req.method==='GET'){
-    responder(res,200,{usuarios:banco.usuarios.map(u=>({nome:u.nome,papel:u.papel}))});return;
+    responder(res,200,{usuarios:banco.usuarios.map(u=>({nome:u.nome,papel:u.papel,permissoes:u.permissoes||{}}))});return;
   }
   if(url.pathname==='/api/usuarios'&&req.method==='POST'){
-    if(autenticado.papel!=='presidente'){responder(res,403,{erro:'Só o presidente cria usuários.'});return;}
+    if(!['presidente','vice-presidente'].includes(autenticado.papel)){responder(res,403,{erro:'Só presidente ou vice-presidente cria usuários.'});return;}
     const corpo=await lerCorpo(req);
     if(!corpo.nome||!corpo.senha){responder(res,400,{erro:'Informe nome e senha.'});return;}
     if(banco.usuarios.some(u=>u.nome===corpo.nome)){responder(res,409,{erro:'Usuário já existe.'});return;}
     const salt=crypto.randomBytes(16).toString('hex');
     banco.usuarios.push({nome:corpo.nome,
-      papel:['presidente','tesoureiro','secretario'].includes(corpo.papel)?corpo.papel:'secretario',
+      papel:['presidente','vice-presidente','tesoureiro','secretario','diretor-esporte','diretor-social','conselheiro'].includes(corpo.papel)?corpo.papel:'secretario',permissoes:corpo.permissoes||{},
       salt,hash:hashSenha(corpo.senha,salt)});
     gravar();responder(res,201,{ok:true});return;
   }
