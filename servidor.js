@@ -339,6 +339,9 @@ const manipulador=async(req,res)=>{
     if(partidas.length>=50)conquistas.push('50 jogos');
     if(!vermelhos&&partidas.length)conquistas.push('Sem cartão vermelho');
     if(!devendo)conquistas.push('Pagador exemplar');
+    if(partidas.length>=25)conquistas.push('25 jogos');
+    if(partidas.length>=100)conquistas.push('100 jogos');
+    conquistas.push('Catálogo completo de selos no Painel da diretoria, recompensas de 2 a 30 talentos');
     html+='<h3>Meu progresso e conquistas</h3><p>Presença em '+partidas.length+' baba(s), '+pontos+' ponto(s), saldo de talentos no Banco de Talentos acima.</p><p><strong>Selos:</strong> '+(conquistas.join(', ')||'continue participando para conquistar selos')+'.</p>';
     html+='<h3>Caixinha de feedback do baba</h3><p>Conte para a diretoria alguma situação que aconteceu no campo.</p><textarea id="feedback-baba" style="width:100%;min-height:90px;padding:12px;border-radius:12px" placeholder="Escreva seu feedback"></textarea><label><input type="checkbox" id="feedback-anonimo"> Enviar como ouvidoria anônima</label><button id="enviar-feedback" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin-top:8px">Enviar feedback para a diretoria</button>';
     html+='<script>document.getElementById("enviar-feedback").onclick=async function(){var r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",mensagem:document.getElementById("feedback-baba").value,anonimo:document.getElementById("feedback-anonimo").checked})});var d=await r.json();alert(d.mensagem||d.erro||"");};<\/script>';
