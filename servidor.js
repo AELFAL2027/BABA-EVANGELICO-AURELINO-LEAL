@@ -324,7 +324,7 @@ const manipulador=async(req,res)=>{
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
     
-    const beneficios=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular uma queda',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650]];
+    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular uma queda',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650]];
     const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
     html+='<h3>Meu Banco de Talentos</h3><p>Você tem <strong>'+saldoTalentos+' talentos</strong>.</p>';
     beneficios.forEach(function(b){
@@ -387,7 +387,7 @@ const manipulador=async(req,res)=>{
     if(!socio){responder(res,404,{erro:'WhatsApp não encontrado.'});return;}
     const reconhecido=dispositivoValido(socio,corpo.dispositivo);
     if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){responder(res,403,{erro:'Senha de 4 dígitos não confere.'});return;}
-    const beneficios={oracao:50,carteirinha:100,assinatura:200,queda:300,metade:400,mensalidade:650};
+    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios={oracao:precos.oracao||50,carteirinha:precos.carteirinha||100,assinatura:precos.assinatura||200,queda:precos.queda||300,metade:precos.metade||400,mensalidade:precos.mensalidade||650};
     const custo=beneficios[corpo.tipo];
     if(!custo){responder(res,400,{erro:'Benefício inválido.'});return;}
     const saldo=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
