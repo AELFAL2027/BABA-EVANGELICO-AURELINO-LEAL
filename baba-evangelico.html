@@ -1387,8 +1387,23 @@ function ligarEstatisticas(){
 }
 
 /* ================= Financeiro e colaboradores ================= */
-var CATEGORIAS_ENTRADA=['Mensalidade','Contribuição','Patrocínio','Doação','Rifa ou evento','Outra entrada'];
+var CATEGORIAS_ENTRADA=['Mensalidade','Joia de admissão','Multa ou punição','Movimento extra de sócio','Contribuição','Patrocínio','Doação','Rifa ou evento','Outra entrada'];
 var CATEGORIAS_SAIDA=['Juiz','Bandeirinha','Goleiro','Campo','Uniforme','Bola e material','Transporte','Alimentação','Outra saída'];
+
+function htmlPagamentosPendentesSocios(){
+ var mens=(estado.mensalidades||[]).filter(function(m){return !m.pagamento;});
+ var divs=(estado.dividas||[]).filter(function(d){return !d.paga&&!d.pagamento;});
+ if(!mens.length&&!divs.length)return '<div class="painel"><h3 style="margin-top:0">Pagamentos pendentes dos sócios</h3><p>Nenhum pagamento pendente.</p></div>';
+ return '<div class="painel"><h3 style="margin-top:0">Pagamentos pendentes dos sócios</h3><p>Marque pago e o valor entra direto no caixa.</p><table><thead><tr><th>Sócio</th><th>Tipo</th><th>Descrição</th><th>Valor</th><th>Ação</th></tr></thead><tbody>'+
+ mens.map(function(m){var so=socioPorId(m.socioId);return '<tr><td><strong>'+esc(so?so.nome:'')+'</strong></td><td>Mensalidade</td><td>'+esc(m.competencia)+'</td><td>'+fmtMoeda(m.valor)+'</td><td><button type="button" class="btn pequeno" data-pendente-mensalidade="'+m.id+'">Marcar pago</button></td></tr>';}).join('')+
+ divs.map(function(d){var so=socioPorId(d.socioId);return '<tr><td><strong>'+esc(so?so.nome:'')+'</strong></td><td>'+esc(d.tipo||'Punição')+'</td><td>'+esc(d.descricao||'')+'</td><td>'+fmtMoeda(d.valor)+'</td><td><button type="button" class="btn pequeno" data-pendente-divida="'+d.id+'">Marcar pago</button></td></tr>';}).join('')+
+ '</tbody></table></div>';
+}
+function ligarPagamentosPendentesSocios(){
+ document.querySelectorAll('[data-pendente-mensalidade]').forEach(function(b){b.addEventListener('click',function(){var m=estado.mensalidades.find(function(x){return x.id===b.dataset.pendenteMensalidade;});var so=socioPorId(m.socioId);m.pagamento=hojeISO();estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Mensalidade',descricao:'Mensalidade de '+(so?so.nome:'')+', '+m.competencia,valor:Number(m.valor)||0,mensalidadeId:m.id,socioId:m.socioId});salvar();render();});});
+ document.querySelectorAll('[data-pendente-divida]').forEach(function(b){b.addEventListener('click',function(){var d=estado.dividas.find(function(x){return x.id===b.dataset.pendenteDivida;});var so=socioPorId(d.socioId);d.paga=true;d.pagamento=hojeISO();estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Multa ou punição',descricao:(d.tipo||'Punição')+' de '+(so?so.nome:''),valor:Number(d.valor)||0,dividaId:d.id,socioId:d.socioId});salvar();render();});});
+}
+
 function telaFinanceiro(){
   var mes=window.__mesFinanceiro||hojeISO().slice(0,7);
   var lista=estado.caixa.filter(function(l){return l.data.slice(0,7)===mes;})
@@ -1407,7 +1422,7 @@ function telaFinanceiro(){
       '<td>'+esc(l.categoria)+'</td><td>'+esc(l.descricao)+'</td><td>'+fmtMoeda(l.valor)+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-editar-lancamento="'+l.id+'">Editar</button> '+
       '<button type="button" class="btn secundario pequeno" data-excluir-lancamento="'+l.id+'">Excluir</button></td></tr>';}).join('')+
-    '</tbody></table>':'<p class="vazio">Nenhum lançamento neste mês.</p>')+'</div>'+htmlSituacaoMensalidades();
+    '</tbody></table>':'<p class="vazio">Nenhum lançamento neste mês.</p>')+'</div>'+htmlPagamentosPendentesSocios()+htmlSituacaoMensalidades();
 }
 function htmlSituacaoMensalidades(){
   var ano=window.__anoSituacao||hojeISO().slice(0,4);
@@ -1444,7 +1459,7 @@ function htmlSituacaoMensalidades(){
       '<td>'+(qtdDevendo?'<span class="badge vermelho">'+qtdDevendo+' mês(es)</span>':'<span class="badge verde">em dia</span>')+'</td></tr>';
   }).join('')+'</tbody></table></div></div>';
 }
-function ligarFinanceiro(){
+function ligarFinanceiro(){ligarPagamentosPendentesSocios();
   document.getElementById('novo-lancamento').addEventListener('click',function(){modalLancamento(null);});
   var irRelatorios=document.getElementById('ir-relatorios');
   if(irRelatorios)irRelatorios.addEventListener('click',function(){irPara('extratos');});
@@ -1474,7 +1489,7 @@ function modalLancamento(existente,prefill){
     campo('Data','l-data',l.data,'date')+
     selectCampo('Tipo','l-tipo',[['entrada','Entrada'],['saida','Saída']],l.tipo)+
     '<label>Categoria<select id="l-categoria"></select></label>'+
-    campo('Valor (R$)','l-valor',l.valor)+'</div>'+
+    campo('Valor (R$)','l-valor',l.valor)+selectCampo('Sócio relacionado, opcional','l-socio',[['','Sem sócio específico']].concat(estado.socios.filter(function(x){return x.ativo!==false;}).sort(function(a,b){return a.nome.localeCompare(b.nome);}).map(function(x){return[x.id,x.nome];})),l.socioId||'')+'</div>'+
     '<label style="margin-top:10px">Descrição<input id="l-descricao" value="'+esc(l.descricao||'')+'"></label>'+
     '<div class="acoes"><button type="button" class="btn" id="l-salvar">Salvar lançamento</button>'+
     '<button type="button" class="btn secundario" id="l-cancelar">Cancelar</button></div>');
@@ -1491,7 +1506,7 @@ function modalLancamento(existente,prefill){
     var valor=numero(valorCampo('l-valor'));
     if(!valorCampo('l-data')||!valor||!valorCampo('l-descricao')){alert('Informe data, valor e descrição.');return;}
     var dados={data:valorCampo('l-data'),tipo:valorCampo('l-tipo'),categoria:valorCampo('l-categoria'),
-      descricao:valorCampo('l-descricao'),valor:valor};
+      descricao:valorCampo('l-descricao'),valor:valor,socioId:valorCampo('l-socio')||''};
     if(existente)Object.assign(existente,dados);
     else estado.caixa.push(Object.assign({id:uid()},dados));
     salvar();fecharModal();render();
