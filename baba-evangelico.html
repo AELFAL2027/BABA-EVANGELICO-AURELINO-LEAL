@@ -951,7 +951,7 @@ function telaSocios(){
   var lista=estado.socios.filter(function(s){return !busca||(s.nome+' '+(s.igreja||'')+' '+(s.posicao||'')).toLowerCase().includes(busca);})
     .sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<h2>Sócios</h2><p class="sub">'+estado.socios.length+' cadastrado(s). Toque no nome para ver a ficha com estatísticas completas.</p>'+
-  htmlCadastroLink()+'<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
+  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
@@ -964,7 +964,7 @@ function telaSocios(){
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
       '<button type="button" class="btn secundario pequeno" data-mensalidade="'+s.id+'">Mensalidade</button> '+
       '<button type="button" class="btn secundario pequeno" data-excluir-socio="'+s.id+'">Excluir</button></td></tr>';}).join('')+
-    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>';
+    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink();
 }
 function ligarSocios(){ligarCadastroLink();
   document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});
@@ -2999,7 +2999,7 @@ function enviarCadastroWhatsAppHTML(){
   var link=(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo;
   var socios=estado.socios.filter(function(s){return s.ativo!==false&&s.telefone;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<div class="painel"><h3 style="margin-top:0">Enviar link de cadastro pelo WhatsApp</h3><p>Marque os sócios que vão receber. O link é geral, vale para todos, mas a mensagem vai individual com nome, login e senha de cada um.</p>'+
-  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'">Enviar</a></label>';}).join('')+'</div>';
+  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'" class="btn pequeno">Enviar no WhatsApp</a></label>';}).join('')+'</div>';
 }
 
 function htmlCadastroLink(){
