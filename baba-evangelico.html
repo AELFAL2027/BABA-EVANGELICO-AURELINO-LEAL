@@ -980,19 +980,27 @@ function htmlMovimentoExtraSocio(){
 }
 function ligarMovimentoExtraSocio(){var b=document.getElementById('extra-lancar');if(!b)return;b.addEventListener('click',function(){var socio=socioPorId(valorCampo('extra-socio'));var valor=Number(valorCampo('extra-valor'))||0;if(!socio||valor<=0){alert('Escolha o sócio e informe valor maior que zero.');return;}estado.caixa.push({id:uid(),data:hojeISO(),tipo:valorCampo('extra-tipo'),categoria:'Movimento extra',descricao:(valorCampo('extra-descricao')||'Movimento extra')+' de '+socio.nome,valor:valor,socioId:socio.id});salvar();render();alert('Movimento extra lançado no caixa.');});}
 
+
+function gerarMatriculasSocios(){
+ estado.socios.slice().sort(function(a,b){return String(a.dataEntrada||'9999').localeCompare(String(b.dataEntrada||'9999'))||a.nome.localeCompare(b.nome);})
+ .forEach(function(x,i){x.matricula=String(i+1).padStart(3,'0');});
+ salvar();render();alert('Matrículas geradas de 001 em diante, do sócio mais antigo para o mais novo pela data de entrada.');
+}
+function forcaTaticaSocio(s){return Math.max(0,Math.min(99,notaGeralSocio(s)));}
+
 function telaSocios(){
   var busca=(window.__buscaSocio||'').toLowerCase();
   var lista=estado.socios.filter(function(s){return !busca||(s.nome+' '+(s.igreja||'')+' '+(s.posicao||'')).toLowerCase().includes(busca);})
     .sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<h2>Sócios</h2><p class="sub">'+estado.socios.length+' cadastrado(s). Toque no nome para ver a ficha com estatísticas completas.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button></div>'+
+  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button><button type="button" class="btn secundario" id="gerar-matriculas">Gerar matrículas por data de entrada</button></div>'+
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
-  '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Situação</th><th>Camisa</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
+  '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Matrícula</th><th>Força tática</th><th>Situação</th><th>Camisa</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
       return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+
       (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+(s.isentoMensalidade?' <span class="badge">isento de mensalidade</span>':'')+
       (sancaoAtiva(s.id)?' <span class="badge vermelho">suspenso</span>':'')+
-      (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td><td style="text-align:center;font-size:1.1rem">'+(s.ativo===false?'⚫':(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?'🔴':'🟢'))+'</td><td style="text-align:center"><strong>'+esc(s.numeroCamisa||'')+'</strong></td>'+
+      (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td><td style="text-align:center"><strong>'+esc(s.matricula||'')+'</strong></td><td style="text-align:center"><strong>'+forcaTaticaSocio(s)+'</strong></td><td style="text-align:center;font-size:1.1rem">'+(s.ativo===false?'⚫':(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?'🔴':'🟢'))+'</td><td style="text-align:center"><strong>'+esc(s.numeroCamisa||'')+'</strong></td>'+
       '<td>'+esc(s.igreja||'')+'</td><td>'+(s.nascimento?idadeDe(s.nascimento):(s.idade||''))+'</td><td>'+esc(s.posicao||'')+'</td>'+
       '<td>'+esc(s.timeTorce||'')+'</td><td>'+e.jogos+'</td><td>'+e.vitorias+'</td><td>'+e.gols+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
@@ -1001,7 +1009,7 @@ function telaSocios(){
     '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink();
 }
 function ligarSocios(){ligarCadastroLink();document.querySelectorAll('[data-inativar-socio]').forEach(function(b){b.addEventListener('click',function(){var so=socioPorId(b.dataset.inativarSocio);if(!so)return;if(so.ativo!==false&&!confirm('Inativar '+so.nome+'? Ele sai das listas ativas e da lista de queda.'))return;so.ativo=so.ativo===false?true:false;if(so.ativo===false)estado.filaQueda=(estado.filaQueda||[]).filter(function(id){return id!==so.id;});salvar();render();});});
-  document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});
+  document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});var gm=document.getElementById('gerar-matriculas');if(gm)gm.addEventListener('click',gerarMatriculasSocios);
   document.getElementById('busca-socio').addEventListener('input',function(){window.__buscaSocio=this.value;render();
     var el=document.getElementById('busca-socio');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
   document.querySelectorAll('[data-editar-socio]').forEach(function(b){b.addEventListener('click',function(){modalSocio(socioPorId(b.dataset.editarSocio));});});
@@ -1051,7 +1059,7 @@ function modalSocio(existente){
     campo('Idade automática pelo nascimento','s-idade',s.nascimento?idadeDe(s.nascimento):s.idade,'number')+campoLista('Time que torce, selecione ou digite novo','s-time',s.timeTorce,'timeTorce')+
     selectCampo('Posição preferencial','s-posicao',POSICOES,s.posicao)+outrasPosicoesHTML(s)+
     selectCampo('Situação','s-ativo',[['sim','Ativo'],['nao','Inativo']],s.ativo===false?'nao':'sim')+
-    campo('Número da camisa','s-numero',s.numeroCamisa||'','number','min="1" max="999"')+selectCampo('Tamanho da camisa','s-tamanho-camisa',['','P','M','G','GG','P manga longa','M manga longa','G manga longa','GG manga longa'],s.tamanhoCamisa||'')+campo('Nível técnico, 1 a 10','s-nivel',s.nivelTecnico||5,'number')+selectCampo('Perna que chuta','s-perna',['Direita','Esquerda','As duas'],s.perna||'Direita')+campo('Ataque, 1 a 99','s-ataque',s.ataque||70,'number')+campo('Meio-campo, 1 a 99','s-meio',s.meioCampo||70,'number')+campo('Defesa, 1 a 99','s-defesa',s.defesa||70,'number')+campo('Velocidade, 1 a 99','s-velocidade',s.velocidade||70,'number')+
+    campo('Número da camisa','s-numero',s.numeroCamisa||'','number','min="1" max="999"')+selectCampo('Tamanho da camisa','s-tamanho-camisa',['','P','M','G','GG','P manga longa','M manga longa','G manga longa','GG manga longa'],s.tamanhoCamisa||'')+campo('Nível técnico, 1 a 10','s-nivel',s.nivelTecnico||5,'number')+selectCampo('Perna que chuta','s-perna',['Direita','Esquerda','As duas'],s.perna||'Direita')+campo('Ataque, 1 a 99','s-ataque',s.ataque||70,'number')+campo('Meio-campo, 1 a 99','s-meio',s.meioCampo||70,'number')+campo('Defesa, 1 a 99','s-defesa',s.defesa||70,'number')+campo('Velocidade, 1 a 99','s-velocidade',s.velocidade||70,'number')+campo('Força, 1 a 99','s-forca',s.forca||70,'number')+campo('Data de entrada na associação','s-entrada',s.dataEntrada||'','date')+campo('Matrícula, 3 dígitos','s-matricula',s.matricula||'','text')+
     selectCampo('Uniforme Bayern','s-uni-bayern',[['sim','Já tem'],['nao','Faltando']],s.uniformeBayern?'sim':'nao')+
     selectCampo('Uniforme Borussia','s-uni-borussia',[['sim','Já tem'],['nao','Faltando']],s.uniformeBorussia?'sim':'nao')+
     campo('Afastado por lesão até','s-afastado',s.afastadoAte||'','date')+
@@ -1074,7 +1082,7 @@ function modalSocio(existente){
     var dados={nome:valorCampo('s-nome'),igreja:valorCampo('s-igreja'),pastor:valorCampo('s-pastor'),cargoIgreja:valorCampo('s-cargo-igreja'),funcaoIgreja:valorCampo('s-funcao-igreja'),telefone:valorCampo('s-telefone'),estadoCivil:valorCampo('s-estado-civil'),dataEntrada:valorCampo('s-entrada'),
       nascimento:valorCampo('s-nascimento'),idade:valorCampo('s-nascimento')?idadeDe(valorCampo('s-nascimento')):valorCampo('s-idade'),timeTorce:valorCampo('s-time'),
       posicao:valorCampo('s-posicao'),posicoes:outrasPosicoesSelecionadas(),ativo:valorCampo('s-ativo')==='sim',endereco:valorCampo('s-endereco'),
-      observacoes:valorCampo('s-obs'),numeroCamisa:valorCampo('s-numero'),tamanhoCamisa:valorCampo('s-tamanho-camisa'),nivelTecnico:Math.min(10,Math.max(1,Number(valorCampo('s-nivel'))||5)),perna:valorCampo('s-perna'),ataque:Math.min(99,Math.max(1,Number(valorCampo('s-ataque'))||70)),meioCampo:Math.min(99,Math.max(1,Number(valorCampo('s-meio'))||70)),defesa:Math.min(99,Math.max(1,Number(valorCampo('s-defesa'))||70)),velocidade:Math.min(99,Math.max(1,Number(valorCampo('s-velocidade'))||70)),
+      observacoes:valorCampo('s-obs'),numeroCamisa:valorCampo('s-numero'),tamanhoCamisa:valorCampo('s-tamanho-camisa'),nivelTecnico:Math.min(10,Math.max(1,Number(valorCampo('s-nivel'))||5)),perna:valorCampo('s-perna'),ataque:Math.min(99,Math.max(1,Number(valorCampo('s-ataque'))||70)),meioCampo:Math.min(99,Math.max(1,Number(valorCampo('s-meio'))||70)),defesa:Math.min(99,Math.max(1,Number(valorCampo('s-defesa'))||70)),velocidade:Math.min(99,Math.max(1,Number(valorCampo('s-velocidade'))||70)),forca:Math.min(99,Math.max(1,Number(valorCampo('s-forca'))||70)),matricula:valorCampo('s-matricula'),
       uniformeBayern:!!valorCampo('s-numero')||valorCampo('s-uni-bayern')==='sim',uniformeBorussia:!!valorCampo('s-numero')||valorCampo('s-uni-borussia')==='sim',
       afastadoAte:valorCampo('s-afastado'),afastadoMotivo:valorCampo('s-afastado-motivo'),indicadoPor:valorCampo('s-indicado-por'),membroDiretoria:valorCampo('s-diretoria')==='sim',cargoDiretoria:valorCampo('s-diretoria')==='sim'?valorCampo('s-cargo-diretoria'):'',tecnicoCapitao:valorCampo('s-capitao')==='sim',comissaoDisciplinar:valorCampo('s-comissao')==='sim',isentoMensalidade:valorCampo('s-isento')==='sim',isentoQueda:valorCampo('s-diretoria')==='sim'&&valorCampo('s-isento-queda')==='sim',prioridadeAssinatura:valorCampo('s-diretoria')==='sim'&&valorCampo('s-prioridade')==='sim'};
     if(existente){var estavaInativo=existente.ativo===false;Object.assign(existente,dados);if(estavaInativo&&existente.ativo!==false){estado.talentos=(estado.talentos||[]).filter(function(t){return t.socioId!==existente.id;});alert('Sócio voltou para a associação: talentos zerados.');}}
@@ -2270,7 +2278,7 @@ function arvoreIndicacoes(){
   }).join('');
 }
 function notaGeralSocio(s){
-  var base=((Number(s.ataque)||70)+(Number(s.meioCampo)||70)+(Number(s.defesa)||70)+(Number(s.velocidade)||70))/4;
+  var base=((Number(s.ataque)||70)+(Number(s.meioCampo)||70)+(Number(s.defesa)||70)+(Number(s.velocidade)||70)+(Number(s.forca)||70))/5;
   if(s.nivelTecnico)base=(base+Number(s.nivelTecnico)*10)/2;
   var ajuste=0,jogos=0;
   (estado.partidas||[]).forEach(function(partida){
@@ -2330,7 +2338,7 @@ function carteirinhaHTML(s,modelo){
   '<div style="font-weight:700">'+esc(s.igreja||'Igreja não informada')+'</div>'+
   '<div style="margin:4px 0 12px">Perna que chuta: <strong>'+esc(s.perna||'Direita')+'</strong></div>'+
   '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+
-  [['ATAQUE',s.ataque||70],['MEIO',s.meioCampo||70],['DEFESA',s.defesa||70],['VELOC.',s.velocidade||70]].map(function(a){
+  [['ATAQUE',s.ataque||70],['MEIO',s.meioCampo||70],['DEFESA',s.defesa||70],['VELOC.',s.velocidade||70],['FORÇA',s.forca||70]].map(function(a){
     return '<div style="background:rgba(255,255,255,.22);border-radius:14px;padding:10px 4px"><strong style="font-size:1.4rem">'+a[1]+'</strong><br><span style="font-size:.75rem;font-weight:800">'+a[0]+'</span></div>';}).join('')+
   '</div><div style="margin:14px 0 4px"><span class="carteirinha-selo" style="background:'+situacaoMensalidade(s).cor+'">'+situacaoMensalidade(s).text.toUpperCase()+'</span></div>'+
   '<div style="font-weight:800;margin-top:8px">BABA EVANGÉLICO · AEFAL</div></div></div>';
