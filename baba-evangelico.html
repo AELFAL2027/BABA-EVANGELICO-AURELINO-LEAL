@@ -3699,7 +3699,7 @@ function atualizarPlacarAoVivo(){
   salvar();
 }
 var syncBaba={token:localStorage.getItem('baba-token')||'',
-  servidor:localStorage.getItem('baba-servidor')||(location.protocol.indexOf('http')===0?location.origin:''),
+  servidor:(location.protocol.indexOf('http')===0?location.origin:(localStorage.getItem('baba-servidor')||'')),
   usuario:JSON.parse(localStorage.getItem('baba-usuario')||'null'),
   revisao:Number(localStorage.getItem('baba-revisao')||0),timer:null};
 function textoSyncBaba(){
@@ -3825,7 +3825,7 @@ function ligarSyncBaba(){
     localStorage.removeItem('baba-token');localStorage.removeItem('baba-usuario');render();exigirLoginDiretoria();
   });
   document.getElementById('sync-usuarios').addEventListener('click',function(){
-    if(!syncBaba.token){alert('Entre primeiro.');return;}
+    if(!syncBaba.token){alert('Você precisa entrar com seu usuário da diretoria antes de cadastrar outro membro. Toque em Entrar, primeiro acesso e faça login.');exigirLoginDiretoria();return;}
     apiBaba('/api/usuarios').then(function(dados){
       abrirModal('<h3 style="margin-top:0">Usuários da diretoria</h3>'+
         dados.usuarios.map(function(u){var p=u.permissoes||{};var lista=['presidente','vice-presidente'].includes(u.papel)?'vê e faz tudo':Object.keys(p).filter(function(k){return p[k];}).join(', ')||'só visualizar';return '<p><strong>'+esc(u.nome)+'</strong>, '+esc(u.papel)+': '+esc(lista)+'</p>';}).join('')+
