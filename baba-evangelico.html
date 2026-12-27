@@ -407,7 +407,7 @@ function linkWhatsApp(numeroTel,mensagem){
   var d=String(numeroTel||'').replace(/\D/g,'');
   if(!d)return '#';
   if(d.length<=11)d='55'+d;
-  return 'https://wa.me/'+d+(mensagem?'?text='+encodeURIComponent(mensagem):'');
+  return 'https://api.whatsapp.com/send?phone='+d+(mensagem?'&text='+encodeURIComponent(mensagem):'');
 }
 function baixar(nome,conteudo,tipo){
   var b=new Blob([conteudo],{type:tipo||'text/plain;charset=utf-8'});
@@ -536,7 +536,7 @@ function avisosCobrancaWhatsApp(){
     '<span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
   abrirModal('<h3 style="margin-top:0">Avisos de cobrança</h3>'+
   '<p>'+devedores.length+' sócio(s) com mensalidade atrasada. Cobrança individual vai só para o WhatsApp cadastrado de cada um. No grupo vai aviso geral, sem expor nomes.</p>'+
-  lista+'<div class="acoes"><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(grupo)+'">Aviso geral no grupo</a></div>');
+  lista+'<label>Mensagem do grupo<textarea id="cobranca-grupo" rows="3">'+esc(grupo)+'</textarea></label><div class="acoes"><button type="button" class="btn" id="copiar-cobranca-grupo">Copiar mensagem do grupo</button><a class="btn secundario" target="_blank" href="'+esc(estado.config.linkGrupoWhatsApp||'https://chat.whatsapp.com/HqzCig3EGB90eHXVUJmdj8?s=cl&p=a&iam=2')+'">Abrir grupo</a></div>');document.getElementById('copiar-cobranca-grupo').addEventListener('click',function(){var t=document.getElementById('cobranca-grupo');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value);alert('Mensagem copiada. Abra o grupo e cole.');});
 }
 
 
