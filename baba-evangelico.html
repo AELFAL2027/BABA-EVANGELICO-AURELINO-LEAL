@@ -357,6 +357,19 @@ body{background:var(--bg-app)!important;padding-bottom:calc(76px + env(safe-area
 #toast-app.mostrar{opacity:1;transform:translate(-50%,0)}
 .card-proximo-baba{background:linear-gradient(160deg,#1b222c,#0d1117)!important;color:#fff;border:1px solid rgba(245,197,66,.45)}
 .card-proximo-baba strong{color:var(--ouro-app)}
+
+/* Mobile de verdade: sem menu lateral, app em coluna unica */
+aside{display:none!important}
+.layout{display:block!important;min-height:auto!important}
+main{max-width:480px!important;margin:0 auto!important;padding:14px 12px calc(96px + env(safe-area-inset-bottom))!important;width:100%!important}
+body{background:#0b0f14!important}
+.painel{background:#161b22!important;color:#e6edf3!important;border:1px solid rgba(245,197,66,.22)}
+.painel table{background:#fff;color:#111;border-radius:12px;overflow:hidden}
+table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+input,select,textarea{min-height:44px;font-size:16px}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.acoes .btn{flex:1 1 140px}
+h2{font-size:1.35rem}
 </style>
 
 <style>
