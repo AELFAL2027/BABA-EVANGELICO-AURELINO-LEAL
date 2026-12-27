@@ -2993,6 +2993,15 @@ function htmlCamisasCapitaes(){
 }
 
 
+
+function enviarCadastroWhatsAppHTML(){
+  if(!(estado.cadastroAtual&&estado.cadastroAtual.aberto))return '';
+  var link=(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo;
+  var socios=estado.socios.filter(function(s){return s.ativo!==false&&s.telefone;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
+  return '<div class="painel"><h3 style="margin-top:0">Enviar link de cadastro pelo WhatsApp</h3><p>Marque os sócios que vão receber. O link é geral, vale para todos, mas a mensagem vai individual com nome, login e senha de cada um.</p>'+
+  socios.map(function(s){return '<label style="flex-direction:row;align-items:center"><input type="checkbox" data-cadastro-whatsapp="'+s.id+'" style="width:auto"> '+esc(s.nome)+' <a target="_blank" href="https://wa.me/55'+String(s.telefone).replace(/\D/g,'')+'?text='+encodeURIComponent('Olá '+s.nome+', complete seu cadastro do Baba Evangélico neste link: '+link+' Login: seu WhatsApp '+s.telefone+'. Senha de 4 dígitos: '+(s.pinSocio||'peça à diretoria gerar')+'. Não compartilhe sua senha.')+'">Enviar</a></label>';}).join('')+'</div>';
+}
+
 function htmlCadastroLink(){
   var aberto=estado.cadastroAtual&&estado.cadastroAtual.aberto;
   return '<div class="painel"><h3 style="margin-top:0">Cadastro do sócio pelo link</h3>'+
@@ -3001,7 +3010,7 @@ function htmlCadastroLink(){
   '<div class="acoes"><button type="button" class="btn" id="cadastro-link-abrir">'+
   (aberto?'Link de cadastro aberto, gerar novo':'Abrir cadastro pelo link')+'</button>'+
   (aberto?'<button type="button" class="btn secundario" id="cadastro-link-fechar">Fechar cadastro pelo link</button>':'')+
-  '</div><p id="cadastro-link-status">'+(aberto?
+  '</div>'+enviarCadastroWhatsAppHTML()+'<p id="cadastro-link-status">'+(aberto?
     'Link para enviar: '+(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo:'')+'</p></div>';
 }
 function ligarCadastroLink(){
