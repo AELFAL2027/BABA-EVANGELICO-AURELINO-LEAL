@@ -258,7 +258,7 @@ const manipulador=async(req,res)=>{
     assinatura.assinaturas=assinatura.assinaturas||[];
     if(assinatura.assinaturas.includes(socio.id)){
       responder(res,409,{erro:socio.nome+', você já assinou a lista deste baba.'});return;}
-    if(assinatura.assinaturas.length>=32){banco.estado.listaEspera=banco.estado.listaEspera||[];if(!banco.estado.listaEspera.includes(socio.id))banco.estado.listaEspera.push(socio.id);banco.revisao++;gravar();responder(res,201,{ok:true,espera:true,mensagem:socio.nome+', a lista encheu com 32. Você entrou na lista de espera e sobe se alguém desistir.'});return;}if(false){
+    if(assinatura.assinaturas.length>=32){banco.estado.listaEspera=banco.estado.listaEspera||[];if(!banco.estado.listaEspera.includes(socio.id)){if(socio.prioridadeAssinatura)banco.estado.listaEspera.unshift(socio.id);else banco.estado.listaEspera.push(socio.id);}banco.revisao++;gravar();responder(res,201,{ok:true,espera:true,mensagem:socio.nome+', a lista encheu com 32. Você entrou na lista de espera e sobe se alguém desistir.'});return;}if(false){
       responder(res,403,{erro:'Lista cheia: limite de 32 pessoas.'});return;}
     const hoje=assinatura.data;
     const impedidoMensalidade=!socio.isentoMensalidade&&estado.config&&estado.config.bloquearInadimplente!==false&&
