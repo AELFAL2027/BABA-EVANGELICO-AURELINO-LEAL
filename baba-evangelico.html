@@ -588,7 +588,22 @@ function sortearCapitaoComeca(){
 }
 
 function abrirDivisaoCapitaes(){
-  if(!partidaDia||!partidaDia.capitaoBayern||!partidaDia.capitaoBorussia){alert('Escolha os dois técnicos capitães na Partida do dia primeiro.');return;}
+  if(!partidaDia){alert('Abra a Partida do dia primeiro.');return;}
+  if(!partidaDia.capitaoBayern||!partidaDia.capitaoBorussia){
+    var vencedor=capitaoVencedorUltimaPartida();
+    var manter=document.getElementById('manter-capitao-vencedor');
+    var preBayern=partidaDia.capitaoBayern||(manter&&manter.checked&&capitaoPodeComecar(vencedor)?vencedor:'');
+    var opcoes=[['','Escolher capitão']].concat(estado.socios.filter(function(x){return x.ativo!==false;}).sort(function(a,b){return a.nome.localeCompare(b.nome);}).map(function(x){return[x.id,x.nome+(x.id===vencedor?' (vencedor da última semana)':'')];}));
+    abrirModal('<h3 style="margin-top:0">Escolher capitães da divisão</h3><p>'+(preBayern?'Capitão vencedor da última semana já veio marcado. Escolha o outro capitão.':'Escolha os dois capitães.')+'</p><div class="grade">'+selectCampo('Capitão Bayern','div-cap-bayern',opcoes,preBayern)+selectCampo('Capitão Borussia','div-cap-borussia',opcoes,partidaDia.capitaoBorussia||'')+'</div><div class="acoes"><button type="button" class="btn" id="div-cap-confirmar">Confirmar e abrir divisão</button><button type="button" class="btn secundario" id="div-cap-cancelar">Cancelar</button></div>');
+    document.getElementById('div-cap-cancelar').addEventListener('click',fecharModal);
+    document.getElementById('div-cap-confirmar').addEventListener('click',function(){
+      partidaDia.capitaoBayern=valorCampo('div-cap-bayern');partidaDia.capitaoBorussia=valorCampo('div-cap-borussia');
+      if(!partidaDia.capitaoBayern||!partidaDia.capitaoBorussia||partidaDia.capitaoBayern===partidaDia.capitaoBorussia){alert('Escolha dois capitães diferentes.');return;}
+      if(manter&&manter.checked&&capitaoPodeComecar(vencedor)&&(vencedor===partidaDia.capitaoBayern||vencedor===partidaDia.capitaoBorussia))partidaDia.capitaoComecouChamando=vencedor;
+      fecharModal();abrirDivisaoCapitaes();
+    });
+    return;
+  }
   estado.divisaoAtual={data:partidaDia.data,capitaoBayern:partidaDia.capitaoBayern,capitaoBorussia:partidaDia.capitaoBorussia,
   presentes:(partidaDia.ordemAssinatura||[]).slice(),times:{},posicoes:{},turno:(partidaDia.capitaoComecouChamando===partidaDia.capitaoBorussia?'borussia':'bayern'),fechada:false};
   estado.divisaoAtual.times[partidaDia.capitaoBayern]='bayern';
