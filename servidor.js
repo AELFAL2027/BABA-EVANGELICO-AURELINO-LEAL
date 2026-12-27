@@ -7,7 +7,13 @@ const ARQUIVO=process.env.DADOS||path.join(__dirname,'dados-servidor.json');
 const APP=path.join(__dirname,'baba-evangelico.html');
 let banco={usuarios:[],estado:null,revisao:0,segredo:crypto.randomBytes(32).toString('hex')};
 try{banco=Object.assign(banco,JSON.parse(fs.readFileSync(ARQUIVO,'utf8')));}catch(e){}
-function gravar(){fs.mkdirSync(path.dirname(ARQUIVO),{recursive:true});const tmp=ARQUIVO+'.tmp';fs.writeFileSync(tmp,JSON.stringify(banco));fs.renameSync(tmp,ARQUIVO);}
+function gravar(){fs.mkdirSync(path.dirname(ARQUIVO),{recursive:true});
+  try{const dia=new Date().toISOString().slice(0,10);const dir=path.join(path.dirname(ARQUIVO),'backups');
+  fs.mkdirSync(dir,{recursive:true});const arq=path.join(dir,'backup-'+dia+'.json');
+  if(!fs.existsSync(arq))fs.writeFileSync(arq,JSON.stringify(banco));
+  const lista=fs.readdirSync(dir).filter(x=>x.startsWith('backup-')).sort();
+  while(lista.length>20)fs.unlinkSync(path.join(dir,lista.shift()));}catch(e){}
+  const tmp=ARQUIVO+'.tmp';fs.writeFileSync(tmp,JSON.stringify(banco));fs.renameSync(tmp,ARQUIVO);}
 function hashSenha(senha,salt){return crypto.scryptSync(senha,salt,64).toString('hex');}
 
 function tokenDispositivo(socio){
@@ -273,6 +279,45 @@ const manipulador=async(req,res)=>{
     const posicao=assinatura.assinaturas.length+(assinatura.assinaturas.length>20?2:0);
     responder(res,201,{dispositivo:novoToken,mensagem:'Assinatura registrada, '+socio.nome+'. Você é o '+posicao+'º da lista. Este celular ficou reconhecido para as próximas assinaturas. Deus abençoe!'});return;
   }
+  
+  if(url.pathname==='/socio'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área do sócio</title></head>'+
+    '<body style="font-family:Arial;max-width:560px;margin:24px auto;padding:0 16px;background:#111318;color:#fff">'+
+    '<h1 style="color:#f5c518">Baba Evangélico</h1><p>Área do sócio. Informe WhatsApp cadastrado e senha de 4 dígitos só na primeira vez neste celular.</p>'+
+    '<label>WhatsApp com DDD<input id="whatsapp" inputmode="tel" style="width:100%;padding:12px;margin:8px 0 14px;border-radius:10px"></label>'+
+    '<label>Senha de 4 dígitos<input id="pin" inputmode="numeric" maxlength="4" style="width:100%;padding:12px;margin:8px 0 14px;border-radius:10px"></label>'+
+    '<button id="entrar" style="width:100%;padding:15px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900">Entrar na minha área</button>'+
+    '<div id="area" style="margin-top:18px"></div><script>'+
+    'document.getElementById("entrar").onclick=async function(){'+
+    'var r=await fetch("/api/socio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||""})});'+
+    'var d=await r.json();if(d.dispositivo)localStorage.setItem("baba-dispositivo",d.dispositivo);'+
+    'document.getElementById("area").innerHTML=r.ok?d.html:("<p>"+(d.erro||"Não foi possível entrar.")+"</p>");};'+
+    '</script></body></html>');return;
+  }
+  if(url.pathname==='/api/socio'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(x=>String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos);
+    if(!socio){responder(res,404,{erro:'WhatsApp não encontrado no cadastro. Procure a diretoria.'});return;}
+    const reconhecido=dispositivoValido(socio,corpo.dispositivo);
+    if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
+      responder(res,403,{erro:'Senha de 4 dígitos não confere.'});return;}
+    const token=reconhecido?corpo.dispositivo:tokenDispositivo(socio);
+    const vis=(estado.config&&estado.config.visibilidadeSocio)||{rankings:true,mensalidades:true,assinatura:true,votacao:true,carteirinha:true};
+    const mens=(estado.mensalidades||[]).filter(m=>m.socioId===socio.id);
+    const devendo=mens.filter(m=>!m.pagamento).length;
+    let html='<h2>Olá, '+socio.nome+'</h2>';
+    if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
+    if(vis.mensalidades)html+='<p><strong>Mensalidades:</strong> '+(devendo?devendo+' em aberto. Procure a tesouraria.':'em dia ou sem cobrança lançada.')+'</p>';
+    if(vis.rankings)html+='<p><strong>Rankings:</strong> liberados pela diretoria no aplicativo e nos cards do grupo.</p>';
+    if(vis.assinatura&&estado.assinaturaAtual&&estado.assinaturaAtual.aberta)html+='<p><a style="color:#f5c518" href="/assinar/'+estado.assinaturaAtual.codigo+'">Assinar o baba</a></p>';
+    if(vis.votacao&&estado.votacaoAtual&&estado.votacaoAtual.aberta)html+='<p><a style="color:#f5c518" href="/votar/'+estado.votacaoAtual.codigo+'">Votar no baba</a></p>';
+    if(estado.cadastroAtual&&estado.cadastroAtual.aberto)html+='<p><a style="color:#f5c518" href="/cadastro/'+estado.cadastroAtual.codigo+'">Atualizar meu cadastro</a></p>';
+    banco.revisao++;gravar();
+    responder(res,200,{dispositivo:token,html});return;
+  }
+
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
   if(url.pathname==='/api/registro'&&req.method==='POST'){
     if(banco.usuarios.length){responder(res,403,{erro:'Já existe usuário. Peça ao presidente para criar o seu.'});return;}
