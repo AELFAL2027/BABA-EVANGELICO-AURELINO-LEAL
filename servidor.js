@@ -327,6 +327,21 @@ const manipulador=async(req,res)=>{
     if(vis.assinatura&&estado.assinaturaAtual&&estado.assinaturaAtual.aberta)html+='<p><a style="color:#f5c518" href="/assinar/'+estado.assinaturaAtual.codigo+'">Assinar o baba</a></p>';
     if(vis.votacao&&estado.votacaoAtual&&estado.votacaoAtual.aberta)html+='<p><a style="color:#f5c518" href="/votar/'+estado.votacaoAtual.codigo+'">Votar no baba</a></p>';
     if(estado.cadastroAtual&&estado.cadastroAtual.aberto)html+='<p><a style="color:#f5c518" href="/cadastro/'+estado.cadastroAtual.codigo+'">Atualizar meu cadastro</a></p>';
+    const div=estado.divisaoAtual;
+    if(div&&!div.fechada&&(div.capitaoBayern===socio.id||div.capitaoBorussia===socio.id)){
+      const meuTime=div.capitaoBayern===socio.id?'bayern':'borussia';
+      const livres=(div.presentes||[]).filter(id=>!div.times[id]);
+      html+='<h3>Divisão do baba, você é capitão do '+(meuTime==='bayern'?'Bayern':'Borussia')+'</h3>';
+      if(div.turno===meuTime&&livres.length){
+        html+='<label>Escolha o jogador<select id="div-jogador" style="width:100%;padding:12px;margin:8px 0">'+
+        livres.map(id=>{const x=(estado.socios||[]).find(y=>y.id===id);return '<option value="'+id+'">'+(x?x.nome:id)+'</option>';}).join('')+'</select></label>'+
+        '<label>Posição dele na escalação<select id="div-posicao" style="width:100%;padding:12px;margin:8px 0">'+
+        ['Goleiro','Zagueiro','Lateral','Volante','Meia','Atacante','Centroavante','Ponta','Polivalente'].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
+        '<button id="div-escolher" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900">Escolher para meu time</button>'+
+        '<script>document.getElementById("div-escolher").onclick=async function(){var r=await fetch("/api/divisao",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",jogadorId:document.getElementById("div-jogador").value,posicao:document.getElementById("div-posicao").value})});var d=await r.json();alert(d.mensagem||d.erro||"");location.reload();};<\/script>';
+      }else html+='<p>Aguarde a escolha do outro capitão. A diretoria pode interferir e fechar a divisão.</p>';
+      html+='<p>Já escolhidos: '+Object.keys(div.times).length+' de '+(div.presentes||[]).length+'.</p>';
+    }
     banco.revisao++;gravar();
     responder(res,200,{dispositivo:token,html});return;
   }
