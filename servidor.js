@@ -343,14 +343,14 @@ const manipulador=async(req,res)=>{
     const missoesSocio=(estado.missoes||[]).filter(m=>m.socioId===socio.id);
     const golsSocio=(estado.partidas||[]).flatMap(p=>(p.golsDetalhe||[]).filter(g=>g.autorId===socio.id).map(g=>g.tipo));
     const assistSocio=(estado.partidas||[]).flatMap(p=>(p.golsDetalhe||[]).filter(g=>g.assistenciaId===socio.id));
-    html+='<h3>Meus selos, missões e gols</h3><p><strong>Missões cumpridas:</strong> '+(missoesSocio.length?missoesSocio.map(m=>m.missao).join(', '):'nenhuma missão confirmada ainda')+'.</p><p><strong>Gols detalhados:</strong> '+golsSocio.length+' gol(s)'+(golsSocio.length?' ('+golsSocio.join(', ')+')':'')+'. <strong>Assistências:</strong> '+assistSocio.length+'.</p>';
+    html+='<h3>Meus troféus, missões e gols</h3><p><strong>Missões cumpridas:</strong> '+(missoesSocio.length?missoesSocio.map(m=>m.missao).join(', '):'nenhuma missão confirmada ainda')+'.</p><p><strong>Gols detalhados:</strong> '+golsSocio.length+' gol(s)'+(golsSocio.length?' ('+golsSocio.join(', ')+')':'')+'. <strong>Assistências:</strong> '+assistSocio.length+'.</p>';
     const negativos=[];
     if(amarelos>=5)negativos.push('Rei do cartão amarelo');
     if(vermelhos>=3)negativos.push('Vermelho garantido');
     if(devendo>=3)negativos.push('Caloteiro');
     if(derrotas>=10)negativos.push('Dormiu na marcação');
     if(partidas.length>=10&&gols===0&&assistencias===0)negativos.push('Atacante sumido');
-    html+='<h3>Meus selos de resenha</h3><p>'+(negativos.length?negativos.join(', '):'Nenhum selo de resenha ainda. Continue assim.')+'</p><p>Selos de resenha não tiram talento, são só brincadeira da associação.</p>';
+    html+='<h3>Meus troféus de resenha</h3><p>'+(negativos.length?negativos.join(', '):'Nenhum selo de resenha ainda. Continue assim.')+'</p><p>Troféus de resenha não tiram talento, são só brincadeira da associação.</p>';
     html+='<h3>Meu progresso e conquistas</h3><p>Presença em '+partidas.length+' baba(s), '+pontos+' ponto(s), saldo de talentos no Banco de Talentos acima.</p><p><strong>Selos:</strong> '+(conquistas.join(', ')||'continue participando para conquistar selos')+'.</p>';
     (estado.eleicoes||[]).filter(e=>e.aberta).forEach(function(e){
       html+='<h3>Eleição: '+e.nome+'</h3>'+e.chapas.map(function(c){return '<p><strong>'+c.nome+'</strong><br>'+c.candidatos+'</p><button data-votar-eleicao="'+e.id+'" data-chapa="'+c.nome+'" style="width:100%;padding:12px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin:6px 0">Votar nesta chapa</button>';}).join('');
@@ -429,6 +429,17 @@ const manipulador=async(req,res)=>{
   }
 
   
+
+  if(url.pathname==='/api/sinalizar-missao'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(x=>String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos);
+    if(!socio||!corpo.missao){responder(res,400,{erro:'Informe WhatsApp cadastrado e a missão realizada.'});return;}
+    estado.missoesSinalizadas=estado.missoesSinalizadas||[];
+    estado.missoesSinalizadas.push({id:'missao-'+Date.now(),socioId:socio.id,missao:corpo.missao,valor:Number(corpo.valor)||10,status:'pendente',data:new Date().toISOString()});
+    banco.estado=estado;banco.revisao++;gravar();
+    responder(res,201,{mensagem:'Missão sinalizada. A diretoria vai confirmar.'});return;
+  }
   if(url.pathname==='/api/feedback'&&req.method==='POST'){
     const corpo=await lerCorpo(req);const estado=banco.estado||{};
     const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
