@@ -947,6 +947,13 @@ function ligarPainel(){var re=document.getElementById('relatorio-estreia');if(re
 
 /* ================= Sócios ================= */
 var POSICOES=['Goleiro','Zagueiro','Lateral','Volante','Meia','Atacante','Centroavante','Ponta','Polivalente'];
+
+function htmlMovimentoExtraSocio(){
+ var socios=estado.socios.filter(function(s){return s.ativo!==false;}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
+ return '<div class="painel"><h3 style="margin-top:0">Movimento extra no caixa por sócio</h3><p>Lance entrada ou saída extra para qualquer sócio: joia, doação, acerto, reembolso ou outro movimento.</p><div class="grade"><label>Sócio<select id="extra-socio">'+socios.map(function(s){return '<option value="'+s.id+'">'+esc(s.nome)+'</option>';}).join('')+'</select></label><label>Tipo<select id="extra-tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></label><label>Valor R$<input id="extra-valor" type="number" value="30"></label><label>Descrição<input id="extra-descricao" placeholder="Ex.: joia, doação, acerto"></label></div><div class="acoes"><button type="button" class="btn" id="extra-lancar">Lançar movimento extra</button></div></div>';
+}
+function ligarMovimentoExtraSocio(){var b=document.getElementById('extra-lancar');if(!b)return;b.addEventListener('click',function(){var socio=socioPorId(valorCampo('extra-socio'));var valor=Number(valorCampo('extra-valor'))||0;if(!socio||valor<=0){alert('Escolha o sócio e informe valor maior que zero.');return;}estado.caixa.push({id:uid(),data:hojeISO(),tipo:valorCampo('extra-tipo'),categoria:'Movimento extra',descricao:(valorCampo('extra-descricao')||'Movimento extra')+' de '+socio.nome,valor:valor,socioId:socio.id});salvar();render();alert('Movimento extra lançado no caixa.');});}
+
 function telaSocios(){
   var busca=(window.__buscaSocio||'').toLowerCase();
   var lista=estado.socios.filter(function(s){return !busca||(s.nome+' '+(s.igreja||'')+' '+(s.posicao||'')).toLowerCase().includes(busca);})
@@ -965,9 +972,9 @@ function telaSocios(){
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
       '<button type="button" class="btn secundario pequeno" data-mensalidade="'+s.id+'">Mensalidade</button> '+
       '<button type="button" class="btn secundario pequeno" data-excluir-socio="'+s.id+'">Excluir</button></td></tr>';}).join('')+
-    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink();
+    '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastroLink()+htmlMovimentoExtraSocio();
 }
-function ligarSocios(){ligarCadastroLink();
+function ligarSocios(){ligarCadastroLink();ligarMovimentoExtraSocio();
   document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});
   document.getElementById('busca-socio').addEventListener('input',function(){window.__buscaSocio=this.value;render();
     var el=document.getElementById('busca-socio');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
@@ -1014,7 +1021,7 @@ function modalSocio(existente){
     campoLista('Pastor dele, selecione ou digite novo','s-pastor',s.pastor||'','pastor')+
     selectCampo('Cargo eclesiástico','s-cargo-igreja',['Membro','Pastor','Presbítero','Diácono','Evangelista','Missionário','Músico','Louvor','Obreiro','Cooperador','Outro'],s.cargoIgreja||'Membro')+
     campo('Função na igreja','s-funcao-igreja',s.funcaoIgreja||'')+
-    campo('Telefone / WhatsApp','s-telefone',s.telefone)+selectCampo('Estado civil','s-estado-civil',['Solteiro','Casado','Noivo','Viúvo','Divorciado','Outro'],s.estadoCivil||'Casado')+campo('Data de nascimento','s-nascimento',s.nascimento,'date')+
+    campo('Telefone / WhatsApp','s-telefone',s.telefone)+campo('Joia de admissão do sócio novo, R$','s-joia',existente?(s.joiaAdmissao||0):30,'number')+selectCampo('Estado civil','s-estado-civil',['Solteiro','Casado','Noivo','Viúvo','Divorciado','Outro'],s.estadoCivil||'Casado')+campo('Data de nascimento','s-nascimento',s.nascimento,'date')+
     campo('Idade automática pelo nascimento','s-idade',s.nascimento?idadeDe(s.nascimento):s.idade,'number')+campoLista('Time que torce, selecione ou digite novo','s-time',s.timeTorce,'timeTorce')+
     selectCampo('Posição preferencial','s-posicao',POSICOES,s.posicao)+outrasPosicoesHTML(s)+
     selectCampo('Situação','s-ativo',[['sim','Ativo'],['nao','Inativo']],s.ativo===false?'nao':'sim')+
@@ -1045,7 +1052,7 @@ function modalSocio(existente){
       uniformeBayern:!!valorCampo('s-numero')||valorCampo('s-uni-bayern')==='sim',uniformeBorussia:!!valorCampo('s-numero')||valorCampo('s-uni-borussia')==='sim',
       afastadoAte:valorCampo('s-afastado'),afastadoMotivo:valorCampo('s-afastado-motivo'),indicadoPor:valorCampo('s-indicado-por'),membroDiretoria:valorCampo('s-diretoria')==='sim',cargoDiretoria:valorCampo('s-diretoria')==='sim'?valorCampo('s-cargo-diretoria'):'',tecnicoCapitao:valorCampo('s-capitao')==='sim',comissaoDisciplinar:valorCampo('s-comissao')==='sim',isentoMensalidade:valorCampo('s-isento')==='sim',isentoQueda:valorCampo('s-diretoria')==='sim'&&valorCampo('s-isento-queda')==='sim',prioridadeAssinatura:valorCampo('s-diretoria')==='sim'&&valorCampo('s-prioridade')==='sim'};
     if(existente){var estavaInativo=existente.ativo===false;Object.assign(existente,dados);if(estavaInativo&&existente.ativo!==false){estado.talentos=(estado.talentos||[]).filter(function(t){return t.socioId!==existente.id;});alert('Sócio voltou para a associação: talentos zerados.');}}
-    else estado.socios.push(Object.assign({id:uid()},dados));
+    else{var novo=Object.assign({id:uid(),joiaAdmissao:Number(valorCampo('s-joia'))||0},dados);estado.socios.push(novo);if(novo.joiaAdmissao>0)estado.caixa.push({id:uid(),data:hojeISO(),tipo:'entrada',categoria:'Joia de admissão',descricao:'Joia de admissão de '+novo.nome,valor:novo.joiaAdmissao,socioId:novo.id});}
     salvar();fecharModal();render();
   });
 }
