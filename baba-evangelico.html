@@ -4588,6 +4588,103 @@ function gerarSenhasSocios(){
   abrirModal('<h3 style="margin-top:0">Senhas de 4 dígitos dos sócios</h3><p>'+geradas+' senha(s) nova(s) gerada(s). Cada senha vale só com o WhatsApp cadastrado do sócio. Assinatura e votação aceitam uma vez por sócio.</p>'+lista);
 }
 
+var BENEFICIOS_TALENTOS=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular uma queda',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650]];
+function saldoTalentos(id){estado.talentos=estado.talentos||[];return estado.talentos.filter(function(t){return t.socioId===id;}).reduce(function(total,t){return total+(Number(t.valor)||0);},0);}
+function lancarTalento(id,valor,motivo,referencia){estado.talentos=estado.talentos||[];if(referencia&&estado.talentos.some(function(t){return t.referencia===referencia;}))return;estado.talentos.push({id:uid(),socioId:id,valor:valor,motivo:motivo,data:hojeISO(),referencia:referencia||''});}
+function valorTalento(chave,padrao){var v=(estado.config.talentosValores||{})[chave];return v!=null?Number(v):padrao;}
+function recalcularTalentos(){
+ estado.talentos=(estado.talentos||[]).filter(function(t){return t.manual;});
+ (estado.mensalidades||[]).forEach(function(m){
+  if(m.pagamento&&m.pagamento<=m.vencimento)lancarTalento(m.socioId,valorTalento('mensalidadeEmDia',20),'Mensalidade paga em dia '+m.competencia,'mens-'+m.id);
+  else if(m.pagamento)lancarTalento(m.socioId,valorTalento('mensalidadeAtrasada',-30),'Mensalidade atrasada '+m.competencia,'mens-atraso-'+m.id);
+  else if(m.vencimento<hojeISO())lancarTalento(m.socioId,valorTalento('mensalidadeVencida',-50),'Mensalidade vencida e não paga '+m.competencia,'mens-vencida-'+m.id);});
+ (estado.partidas||[]).forEach(function(p){
+  if(p.oracaoId)lancarTalento(p.oracaoId,p.oracaoFeita?5:-10,p.oracaoFeita?'Fez a oração de abertura':'Escalado para orar e não fez a oração','oracao-'+p.id);
+  if(p.palavraId)lancarTalento(p.palavraId,p.palavraFeita?5:-10,p.palavraFeita?'Trouxe a palavra do dia':'Escalado para trazer a palavra e não foi','palavra-'+p.id);
+  (p.escalacao||[]).forEach(function(e){
+   lancarTalento(e.socioId,valorTalento('presenca',5),'Assinou e compareceu ao baba '+fmtData(p.data),'pres-'+p.id+'-'+e.socioId);
+   var venceu=(e.time==='bayern'&&p.placarBayern>p.placarBorussia)||(e.time==='borussia'&&p.placarBorussia>p.placarBayern);
+   var perdeu=(e.time==='bayern'&&p.placarBayern<p.placarBorussia)||(e.time==='borussia'&&p.placarBorussia<p.placarBayern);
+   if(venceu)lancarTalento(e.socioId,valorTalento('vitoria',5),'Venceu o baba '+fmtData(p.data),'vitoria-'+p.id+'-'+e.socioId);
+   if(perdeu)lancarTalento(e.socioId,valorTalento('derrota',-5),'Perdeu o baba '+fmtData(p.data),'derrota-'+p.id+'-'+e.socioId);
+   if(!e.cartoesAmarelos&&!e.cartoesVermelhos)lancarTalento(e.socioId,valorTalento('semCartao',2),'Baba sem cartão '+fmtData(p.data),'semcartao-'+p.id+'-'+e.socioId);
+   if(e.cartoesAmarelos)lancarTalento(e.socioId,valorTalento('amarelo',-10)*e.cartoesAmarelos,'Cartão amarelo '+fmtData(p.data),'amarelo-'+p.id+'-'+e.socioId);
+   if(e.cartoesVermelhos)lancarTalento(e.socioId,valorTalento('vermelho',-50)*e.cartoesVermelhos,'Cartão vermelho '+fmtData(p.data),'vermelho-'+p.id+'-'+e.socioId);});});
+ (estado.votosCraque||[]).forEach(function(v){if(v.nota!=null)lancarTalento(v.votanteId,valorTalento('voto',2),'Votou na votação do baba','voto-'+v.votacaoId+'-'+v.votanteId);});
+ var meses={};(estado.partidas||[]).forEach(function(p){meses[p.data.slice(0,7)]=true;});
+ Object.keys(meses).forEach(function(mes){
+  var partidasMes=estado.partidas.filter(function(p){return p.data.slice(0,7)===mes;}).sort(function(a,b){return a.data<b.data?-1:1;});
+  if(partidasMes.length<2)return;
+  var inicio=partidasMes.slice(0,Math.ceil(partidasMes.length/2)),fim=partidasMes.slice(-Math.min(5,partidasMes.length));
+  function pontos(id,lista){return lista.reduce(function(total,p){var e=p.escalacao.find(function(x){return x.socioId===id;});if(!e)return total;var venceu=(e.time==='bayern'&&p.placarBayern>p.placarBorussia)||(e.time==='borussia'&&p.placarBorussia>p.placarBayern);return total+(venceu?3:p.placarBayern===p.placarBorussia?1:0);},0);}
+  estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){return{id:s.id,delta:pontos(s.id,fim)-pontos(s.id,inicio)};})
+   .filter(function(x){return x.delta>0;}).sort(function(a,b){return b.delta-a.delta;}).slice(0,5)
+   .forEach(function(x){lancarTalento(x.id,valorTalento('evolucaoMes',20),'Bônus evolução do mês '+mes+', entre os 5 que mais evoluíram','evolucao-'+mes+'-'+x.id);});});
+ salvar();}
+function limiteBeneficioMes(tipo){var base={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4}[tipo]||2;return base+Number(((estado.config.talentosExtras||{})[tipo])||0);}
+function relatorioTalentos(){
+ var inicio=prompt('Data inicial do relatório (AAAA-MM-DD):',hojeISO().slice(0,7)+'-01');if(!inicio)return;
+ var fim=prompt('Data final do relatório (AAAA-MM-DD):',hojeISO());if(!fim)return;
+ var linhas=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){
+  var lancamentos=(estado.talentos||[]).filter(function(t){return t.socioId===s.id&&t.data>=inicio&&t.data<=fim;});
+  var motivos={};lancamentos.forEach(function(t){motivos[t.motivo]=(motivos[t.motivo]||0)+(Number(t.valor)||0);});
+  return{s:s,total:lancamentos.reduce(function(x,t){return x+(Number(t.valor)||0);},0),saldo:saldoTalentos(s.id),motivos:motivos};}).sort(function(a,b){return b.total-a.total;});
+ var texto='BANCO DE TALENTOS DO BABA EVANGÉLICO\nRelatório de '+fmtData(inicio)+' a '+fmtData(fim)+'\n\n'+linhas.map(function(l,i){return (i+1)+'º '+l.s.nome+': '+(l.total>0?'+':'')+l.total+' talentos no período, saldo '+l.saldo;}).join('\n');
+ mostrarImpressao('Relatório de talentos '+fmtData(inicio)+' a '+fmtData(fim),
+ '<table><thead><tr><th>Posição</th><th>Sócio</th><th>No período</th><th>Saldo atual</th><th>Motivos</th></tr></thead><tbody>'+
+ linhas.map(function(l,i){return '<tr><td>'+(i+1)+'º</td><td><strong>'+esc(l.s.nome)+'</strong></td><td>'+(l.total>0?'+':'')+l.total+'</td><td>'+l.saldo+'</td><td>'+esc(Object.keys(l.motivos).map(function(m){return m+': '+(l.motivos[m]>0?'+':'')+l.motivos[m];}).join('; '))+'</td></tr>';}).join('')+
+ '</tbody></table><div class="acoes"><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(texto)+'">Enviar relatório no grupo do WhatsApp</a></div>');}
+function telaTalentos(){
+ estado.pedidosTalentos=estado.pedidosTalentos||[];
+ BENEFICIOS_TALENTOS.forEach(function(b){var v=(estado.config.beneficiosTalentos||{})[b[0]];if(v)b[2]=Number(v);});
+ var ranking=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){return{s:s,saldo:saldoTalentos(s.id)};}).sort(function(a,b){return b.saldo-a.saldo;});
+ var caixa=estado.caixa.reduce(function(t,c){return t+(c.tipo==='entrada'?Number(c.valor):-Number(c.valor));},0);
+ return '<h2>Banco de Talentos</h2><p class="sub">Moeda de bonificação da associação. Ganha com disciplina, presença e vitória. Perde com atraso, falta e cartão. Gol e assistência não pontuam.</p>'+
+ '<div class="acoes"><button type="button" class="btn" id="recalcular-talentos">Recalcular talentos</button>'+
+ '<button type="button" class="btn secundario" id="extras-talentos">Liberar cotas extras deste mês</button>'+
+ '<button type="button" class="btn secundario" id="editar-valores-talentos">Editar valores dos talentos e benefícios</button>'+
+ '<button type="button" class="btn secundario" id="relatorio-talentos">Relatório de talentos para o grupo</button></div>'+
+ '<p>Caixa atual: <strong>'+fmtMoeda(caixa)+'</strong>. Mensalidade grátis só libera com caixa acima de R$ 500, salvo cota extra aprovada pela diretoria.</p>'+
+ '<div class="painel"><h3 style="margin-top:0">Benefícios e preços</h3><table><thead><tr><th>Benefício</th><th>Talentos</th><th>Limite no mês</th><th>Extra da diretoria</th></tr></thead><tbody>'+
+ BENEFICIOS_TALENTOS.map(function(b){return '<tr><td><strong>'+b[1]+'</strong></td><td>'+b[2]+'</td><td>'+limiteBeneficioMes(b[0])+'</td><td>'+(((estado.config.talentosExtras||{})[b[0]])||0)+'</td></tr>';}).join('')+'</tbody></table></div>'+
+ '<div class="painel"><h3 style="margin-top:0">Ranking de talentos</h3><table><thead><tr><th>Posição</th><th>Sócio</th><th>Saldo</th><th>Pedir benefício</th></tr></thead><tbody>'+
+ ranking.map(function(r,i){return '<tr><td>'+(i+1)+'º</td><td><strong>'+esc(r.s.nome)+'</strong></td><td>'+r.saldo+' talentos</td><td><select id="pedido-'+r.s.id+'">'+BENEFICIOS_TALENTOS.map(function(b){return '<option value="'+b[0]+'">'+b[1]+' ('+b[2]+')</option>';}).join('')+'</select> <button type="button" class="btn pequeno" data-pedir-talento="'+r.s.id+'">Pedir troca</button></td></tr>';}).join('')+'</tbody></table></div>'+
+ '<div class="painel"><h3 style="margin-top:0">Pedidos, aprovação e fila de espera</h3>'+
+ (estado.pedidosTalentos.length?'<table><thead><tr><th>Data</th><th>Sócio</th><th>Benefício</th><th>Talentos</th><th>Situação</th><th>Ação da diretoria</th></tr></thead><tbody>'+
+ estado.pedidosTalentos.map(function(p){var b=BENEFICIOS_TALENTOS.find(function(x){return x[0]===p.tipo;});return '<tr><td>'+fmtData(p.data)+'</td><td><strong>'+esc(nomeSocio(p.socioId))+'</strong></td><td>'+(b?b[1]:p.tipo)+'</td><td>'+p.custo+'</td><td>'+esc(p.situacao)+'</td><td>'+(p.situacao==='aguardando aprovação'||p.situacao==='fila de espera'?'<button type="button" class="btn pequeno" data-aprovar-talento="'+p.id+'">Aprovar</button> <button type="button" class="btn pequeno secundario" data-recusar-talento="'+p.id+'">Recusar</button>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<p>Nenhum pedido ainda.</p>')+'</div>';}
+function ligarTalentos(){
+ var rel=document.getElementById('relatorio-talentos');if(rel)rel.addEventListener('click',relatorioTalentos);
+ var r=document.getElementById('recalcular-talentos');if(r)r.addEventListener('click',function(){recalcularTalentos();render();alert('Talentos recalculados.');});
+ var editar=document.getElementById('editar-valores-talentos');
+ if(editar)editar.addEventListener('click',function(){
+  estado.config.talentosValores=estado.config.talentosValores||{};
+  [['mensalidadeEmDia','Mensalidade paga em dia',20],['presenca','Assinou e compareceu',5],['vitoria','Venceu o baba',5],['derrota','Perdeu o baba',-5],['voto','Votou',2],['semCartao','Baba sem cartão',2],['indicacao','Indicou sócio novo',20],['mutirao','Ajudou em evento ou mutirão',20],['bolaCheia','Bola cheia da semana',20],['aniversario','Um ano sem penalidade',100],['evolucaoMes','Bônus dos 5 que mais evoluíram no mês',20],['mensalidadeAtrasada','Mensalidade atrasada',-30],['mensalidadeVencida','Mensalidade vencida e não paga',-50],['faltaTitular','Faltou como titular',-40],['amarelo','Cartão amarelo',-10],['vermelho','Cartão vermelho',-50],['naoVotou','Não votou',-8]].forEach(function(c){
+   var atual=estado.config.talentosValores[c[0]]!=null?estado.config.talentosValores[c[0]]:c[2];
+   var valor=prompt(c[1]+' (talentos):',atual);if(valor!=null)estado.config.talentosValores[c[0]]=Number(valor)||0;});
+  estado.config.beneficiosTalentos=estado.config.beneficiosTalentos||{};
+  BENEFICIOS_TALENTOS.forEach(function(b){var atual=estado.config.beneficiosTalentos[b[0]]!=null?estado.config.beneficiosTalentos[b[0]]:b[2];var valor=prompt('Preço do benefício '+b[1]+' (talentos):',atual);if(valor!=null){estado.config.beneficiosTalentos[b[0]]=Math.max(1,Number(valor)||b[2]);b[2]=estado.config.beneficiosTalentos[b[0]];}});
+  salvar();render();alert('Valores atualizados. Toque em Recalcular talentos.');});
+ var ex=document.getElementById('extras-talentos');
+ if(ex)ex.addEventListener('click',function(){estado.config.talentosExtras=estado.config.talentosExtras||{};BENEFICIOS_TALENTOS.forEach(function(b){var valor=prompt('Cotas extras de '+b[1]+' neste mês:',estado.config.talentosExtras[b[0]]||0);if(valor!=null)estado.config.talentosExtras[b[0]]=Math.max(0,Number(valor)||0);});salvar();render();alert('Cotas extras liberadas.');});
+ document.querySelectorAll('[data-pedir-talento]').forEach(function(botao){botao.addEventListener('click',function(){
+  var id=botao.dataset.pedirTalento,tipo=document.getElementById('pedido-'+id).value;
+  var beneficio=BENEFICIOS_TALENTOS.find(function(b){return b[0]===tipo;});
+  if(saldoTalentos(id)<beneficio[2]){alert(nomeSocio(id)+' tem '+saldoTalentos(id)+' talentos e precisa de '+beneficio[2]+'.');return;}
+  estado.pedidosTalentos=estado.pedidosTalentos||[];var mes=hojeISO().slice(0,7);
+  var aprovados=estado.pedidosTalentos.filter(function(p){return p.tipo===tipo&&p.situacao==='aprovado'&&p.data.slice(0,7)===mes;}).length;
+  var situacao=aprovados>=limiteBeneficioMes(tipo)?'fila de espera':'aguardando aprovação';
+  estado.pedidosTalentos.push({id:uid(),socioId:id,tipo:tipo,custo:beneficio[2],data:hojeISO(),situacao:situacao});
+  salvar();render();alert(situacao==='fila de espera'?'Limite deste mês atingido. Pedido entrou na fila de espera.':'Pedido enviado para aprovação da diretoria.');});});
+ document.querySelectorAll('[data-aprovar-talento]').forEach(function(botao){botao.addEventListener('click',function(){
+  var pedido=estado.pedidosTalentos.find(function(p){return p.id===botao.dataset.aprovarTalento;});
+  var caixa=estado.caixa.reduce(function(t,c){return t+(c.tipo==='entrada'?Number(c.valor):-Number(c.valor));},0);
+  if((pedido.tipo==='mensalidade'||pedido.tipo==='metade')&&caixa<500&&!((estado.config.talentosExtras||{})[pedido.tipo]>0)){alert('Caixa abaixo de R$ 500. Troca bloqueada até liberar cota extra.');return;}
+  if(saldoTalentos(pedido.socioId)<pedido.custo){alert('Saldo insuficiente.');return;}
+  lancarTalento(pedido.socioId,-pedido.custo,'Troca aprovada: '+pedido.tipo,'troca-'+pedido.id);
+  pedido.situacao='aprovado';salvar();render();alert('Troca aprovada e talentos debitados.');});});
+ document.querySelectorAll('[data-recusar-talento]').forEach(function(botao){botao.addEventListener('click',function(){
+  var pedido=estado.pedidosTalentos.find(function(p){return p.id===botao.dataset.recusarTalento;});pedido.situacao='recusado';salvar();render();});});}
+
 function telaGestao(){estado.amistosos=estado.amistosos||[];estado.happyHours=estado.happyHours||[];
   estado.votosCraque=estado.votosCraque||[];estado.galeria=estado.galeria||[];
   estado.devocionais=estado.devocionais||[];estado.escalaFuncoes=estado.escalaFuncoes||[];
