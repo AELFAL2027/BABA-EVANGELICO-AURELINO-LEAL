@@ -135,6 +135,7 @@ const manipulador=async(req,res)=>{
     if(!reconhecidoV&&votante.pinSocio&&String(corpo.pin||'')!==String(votante.pinSocio)){
       responder(res,403,{erro:'Senha de 4 dígitos não confere. Procure a diretoria.'});return;}
     const novoTokenV=reconhecidoV?corpo.dispositivo:tokenDispositivo(votante);
+    votacao.elegiveis=votacao.elegiveis||votacao.votantes||[];votacao.candidatos=votacao.candidatos||votacao.elegiveis;
     if(!votacao.elegiveis.includes(corpo.votanteId)){
       responder(res,403,{erro:'Só vota quem foi ao baba neste dia.'});return;}
     if(votacao.modo==='notas'){
@@ -345,6 +346,25 @@ const manipulador=async(req,res)=>{
     }
     banco.revisao++;gravar();
     responder(res,200,{dispositivo:token,html});return;
+  }
+
+  
+  if(url.pathname==='/api/divisao'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};const div=estado.divisaoAtual;
+    if(!div||div.fechada){responder(res,403,{erro:'Divisão não está aberta.'});return;}
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(x=>String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos);
+    if(!socio||(div.capitaoBayern!==socio.id&&div.capitaoBorussia!==socio.id)){responder(res,403,{erro:'Só o capitão do dia faz a divisão pelo painel.'});return;}
+    const reconhecido=dispositivoValido(socio,corpo.dispositivo);
+    if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){responder(res,403,{erro:'Senha de 4 dígitos não confere.'});return;}
+    const meuTime=div.capitaoBayern===socio.id?'bayern':'borussia';
+    if(div.turno!==meuTime){responder(res,409,{erro:'Agora é a vez do outro capitão.'});return;}
+    if(!(div.presentes||[]).includes(corpo.jogadorId)||div.times[corpo.jogadorId]){responder(res,409,{erro:'Jogador já escolhido ou fora da lista do dia.'});return;}
+    div.times[corpo.jogadorId]=meuTime;div.posicoes=div.posicoes||{};div.posicoes[corpo.jogadorId]=corpo.posicao||'Polivalente';
+    div.turno=meuTime==='bayern'?'borussia':'bayern';
+    if(Object.keys(div.times).length>=(div.presentes||[]).length)div.fechada=true;
+    banco.revisao++;gravar();
+    responder(res,201,{mensagem:'Jogador escolhido para o '+(meuTime==='bayern'?'Bayern':'Borussia')+', posição '+div.posicoes[corpo.jogadorId]+'.'});return;
   }
 
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
