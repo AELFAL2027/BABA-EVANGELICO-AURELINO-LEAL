@@ -9,6 +9,18 @@ let banco={usuarios:[],estado:null,revisao:0,segredo:crypto.randomBytes(32).toSt
 try{banco=Object.assign(banco,JSON.parse(fs.readFileSync(ARQUIVO,'utf8')));}catch(e){}
 function gravar(){fs.mkdirSync(path.dirname(ARQUIVO),{recursive:true});const tmp=ARQUIVO+'.tmp';fs.writeFileSync(tmp,JSON.stringify(banco));fs.renameSync(tmp,ARQUIVO);}
 function hashSenha(senha,salt){return crypto.scryptSync(senha,salt,64).toString('hex');}
+
+function tokenDispositivo(socio){
+  socio.dispositivos=socio.dispositivos||[];
+  const token=crypto.randomBytes(24).toString('hex');
+  socio.dispositivos.push({hash:hashSenha(token,socio.id),criado:new Date().toISOString()});
+  socio.dispositivos=socio.dispositivos.slice(-3);
+  return token;
+}
+function dispositivoValido(socio,token){
+  return !!(socio&&token&&(socio.dispositivos||[]).some(d=>d.hash===hashSenha(String(token),socio.id)));
+}
+
 function tokenDe(usuario){
   const corpo=Buffer.from(JSON.stringify({nome:usuario.nome,papel:usuario.papel,
     exp:Date.now()+7*24*3600*1000})).toString('base64url');
@@ -97,11 +109,11 @@ const manipulador=async(req,res)=>{
       'return "<label>"+dados.nomes[id]+" nota de 0 a 10<input data-nota=\""+id+"\" type=\"number\" min=\"0\" max=\"10\" step=\"0.5\" style=\"width:100%;padding:12px;margin:8px 0 16px\"></label>";}).join("");}'+
       'document.getElementById("votante").onchange=desenharNotas;desenharNotas();'+
       'document.getElementById("votar").onclick=async function(){'+
-      'var corpo={codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,votanteId:document.getElementById("votante").value,bolaCheiaId:document.getElementById("bola-cheia").value,bolaMurchaId:document.getElementById("bola-murcha").value};'+
+      'var corpo={codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem(\"baba-dispositivo\")||\"\",votanteId:document.getElementById("votante").value,bolaCheiaId:document.getElementById("bola-cheia").value,bolaMurchaId:document.getElementById("bola-murcha").value};'+
       'if(dados.modo==="notas"){corpo.notas={};document.querySelectorAll("[data-nota]").forEach(function(i){if(i.value!=="")corpo.notas[i.dataset.nota]=Number(i.value);});}'+
       'else corpo.candidatoId=document.getElementById("candidato").value;'+
       'var r=await fetch("/api/votar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});'+
-      'var d=await r.json();document.getElementById("msg").textContent=r.ok?"Voto registrado. Deus abençoe!":(d.erro||"Não foi possível votar.");};'+
+      'var d=await r.json();if(d.dispositivo)localStorage.setItem(\"baba-dispositivo\",d.dispositivo);document.getElementById("msg").textContent=r.ok?"Voto registrado. Deus abençoe!":(d.erro||"Não foi possível votar.");};'+
       '</script></body></html>');return;
   }
   if(url.pathname==='/api/votar'&&req.method==='POST'){
@@ -113,8 +125,10 @@ const manipulador=async(req,res)=>{
     const digV=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
     if(!votante||String(votante.telefone||'').replace(/\D/g,'').replace(/^55/,'')!==digV||!digV){
       responder(res,403,{erro:'WhatsApp não confere com o cadastro do votante.'});return;}
-    if(votante.pinSocio&&String(corpo.pin||'')!==String(votante.pinSocio)){
+    const reconhecidoV=dispositivoValido(votante,corpo.dispositivo);
+    if(!reconhecidoV&&votante.pinSocio&&String(corpo.pin||'')!==String(votante.pinSocio)){
       responder(res,403,{erro:'Senha de 4 dígitos não confere. Procure a diretoria.'});return;}
+    const novoTokenV=reconhecidoV?corpo.dispositivo:tokenDispositivo(votante);
     if(!votacao.elegiveis.includes(corpo.votanteId)){
       responder(res,403,{erro:'Só vota quem foi ao baba neste dia.'});return;}
     if(votacao.modo==='notas'){
@@ -145,7 +159,7 @@ const manipulador=async(req,res)=>{
       banco.estado.votosCraque.push({id:Date.now().toString(36)+'murcha',votacaoId:votacao.id,
         votanteId:corpo.votanteId,tipo:'bola-murcha',socioId:corpo.bolaMurchaId,data:votacao.data});}
     banco.revisao++;gravar();
-    responder(res,201,{ok:true});return;
+    responder(res,201,{ok:true,dispositivo:novoTokenV});return;
   }
   
 
@@ -211,13 +225,13 @@ const manipulador=async(req,res)=>{
     }
     res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assinar o baba</title></head>'+
       '<body style="font-family:Arial;max-width:520px;margin:32px auto;padding:0 16px;background:#f3f6f3">'+
-      '<h1 style="color:#14532d">Assinar o baba</h1><p>Baba de '+assinatura.data+'. Informe o WhatsApp cadastrado na associação para assinar a lista.</p>'+
+      '<h1 style="color:#14532d">Assinar o baba</h1><p>Baba de '+assinatura.data+'. Informe o WhatsApp cadastrado. A senha de 4 dígitos é pedida só na primeira vez neste celular, depois ele fica reconhecido e assina rápido.</p>'+
       '<label>Seu WhatsApp com DDD<input id="whatsapp" inputmode="tel" placeholder="73 99999-9999" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+
       '<label>Sua senha de 4 dígitos<input id="pin" inputmode="numeric" maxlength="4" placeholder="0000" style="width:100%;padding:12px;margin:8px 0 16px"></label>'+'<button id="assinar" style="width:100%;padding:14px;background:#14532d;color:#fff;border:0;border-radius:10px;font-size:1rem">Assinar a lista</button>'+
       '<p id="msg"></p><script>'+
       'document.getElementById("assinar").onclick=async function(){'+
-      'var r=await fetch("/api/assinar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value})});'+
-      'var d=await r.json();document.getElementById("msg").textContent=d.mensagem||d.erro||"";};'+
+      'var r=await fetch("/api/assinar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:"'+codigo+'",whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem(\"baba-dispositivo\")||\"\"})});'+
+      'var d=await r.json();if(d.dispositivo)localStorage.setItem(\"baba-dispositivo\",d.dispositivo);document.getElementById("msg").textContent=d.mensagem||d.erro||"";};'+
       '</script></body></html>');return;
   }
   if(url.pathname==='/api/assinar'&&req.method==='POST'){
@@ -231,8 +245,10 @@ const manipulador=async(req,res)=>{
       String(s.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos.length>=10);
     if(!socio){
       responder(res,404,{erro:'WhatsApp não encontrado no cadastro. Procure a diretoria para cadastrar seu número.'});return;}
-    if(socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
+    const reconhecido=dispositivoValido(socio,corpo.dispositivo);
+    if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
       responder(res,403,{erro:'Senha de 4 dígitos não confere para este WhatsApp. Procure a diretoria.'});return;}
+    const novoToken=reconhecido?corpo.dispositivo:tokenDispositivo(socio);
     assinatura.assinaturas=assinatura.assinaturas||[];
     if(assinatura.assinaturas.includes(socio.id)){
       responder(res,409,{erro:socio.nome+', você já assinou a lista deste baba.'});return;}
@@ -255,7 +271,7 @@ const manipulador=async(req,res)=>{
     assinatura.assinaturas.push(socio.id);
     banco.revisao++;gravar();
     const posicao=assinatura.assinaturas.length+(assinatura.assinaturas.length>20?2:0);
-    responder(res,201,{mensagem:'Assinatura registrada, '+socio.nome+'. Você é o '+posicao+'º da lista. Deus abençoe!'});return;
+    responder(res,201,{dispositivo:novoToken,mensagem:'Assinatura registrada, '+socio.nome+'. Você é o '+posicao+'º da lista. Este celular ficou reconhecido para as próximas assinaturas. Deus abençoe!'});return;
   }
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
   if(url.pathname==='/api/registro'&&req.method==='POST'){
