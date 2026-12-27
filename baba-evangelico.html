@@ -984,7 +984,7 @@ function telaSocios(){
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
-      return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+(socioImpedido(s.id,hojeISO())?' <span class="badge vermelho">impedido</span>':'')+
+      return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+(socioImpedido(s.id,hojeISO())?' <span class="badge vermelho" style="font-size:.68rem;padding:2px 6px">impedido</span>':'')+
       (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+(s.isentoMensalidade?' <span class="badge">isento de mensalidade</span>':'')+
       (sancaoAtiva(s.id)?' <span class="badge vermelho">suspenso</span>':'')+
       (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td>'+
@@ -1207,7 +1207,7 @@ function telaPartidaDia(){
   (ativos.length?'<div class="grade">'+ativos.map(function(s){
     var impedido=socioImpedido(s.id,partidaDia.data);
     return '<label style="flex-direction:row;align-items:center;font-weight:500"><input type="checkbox" style="width:auto" data-presente="'+s.id+'" '+(partidaDia.presentes[s.id]?'checked':'')+'> '+esc(s.nome)+' <span style="color:var(--fraco)">('+esc(s.posicao||'')+')</span>'+
-    (impedido?' <span class="badge vermelho">impedido, mensalidade atrasada</span>':'')+'</label>';
+    (impedido?' <span class="badge vermelho" style="font-size:.68rem;padding:2px 6px">impedido</span>':'')+'</label>';
   }).join('')+'</div>':'<p class="vazio">Cadastre os sócios primeiro.</p>')+
   '<div class="acoes"><button type="button" class="btn" id="pd-sortear">Sorteio inteligente e equilibrado</button>'+
    '<button type="button" class="btn secundario" id="pd-limpar">Limpar lista</button>'+ '<button type="button" class="btn secundario" id="pd-queda">Lista de queda e reservas</button></div>'+
