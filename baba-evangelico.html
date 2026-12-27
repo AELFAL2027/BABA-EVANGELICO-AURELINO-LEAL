@@ -1000,7 +1000,7 @@ function telaSocios(){
       return '<tr><td><a href="#" data-ficha-socio="'+s.id+'"><strong>'+esc(s.nome)+'</strong></a>'+(s.ativo===false?' <span class="badge vermelho">inativo</span>':'')+
       (s.comissaoDisciplinar?' <span class="badge">comissão disciplinar</span>':'')+(s.isentoMensalidade?' <span class="badge">isento de mensalidade</span>':'')+
       (sancaoAtiva(s.id)?' <span class="badge vermelho">suspenso</span>':'')+
-      (s.telefone?'<br><span style="color:var(--fraco)">'+esc(s.telefone)+'</span>':'')+'</td><td style="text-align:center"><strong>'+esc(s.matricula||'')+'</strong></td><td style="text-align:center"><strong>'+forcaTaticaSocio(s)+'</strong></td><td style="text-align:center;font-size:1.1rem">'+(s.ativo===false?'⚫':(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?'🔴':'🟢'))+'</td><td style="text-align:center"><strong>'+esc(s.numeroCamisa||'')+'</strong></td>'+
+      ''+'</td><td style="text-align:center"><strong>'+esc(s.matricula||'')+'</strong></td><td style="text-align:center"><strong>'+forcaTaticaSocio(s)+'</strong></td><td style="text-align:center;font-size:1.1rem">'+(s.ativo===false?'⚫':(socioImpedido(s.id,hojeISO())||sancaoAtiva(s.id)?'🔴':'🟢'))+'</td><td style="text-align:center"><strong>'+esc(s.numeroCamisa||'')+'</strong></td>'+
       '<td>'+esc(s.igreja||'')+'</td><td>'+(s.nascimento?idadeDe(s.nascimento):(s.idade||''))+'</td><td>'+esc(s.posicao||'')+'</td>'+
       '<td>'+esc(s.timeTorce||'')+'</td><td>'+e.jogos+'</td><td>'+e.vitorias+'</td><td>'+e.gols+'</td>'+
       '<td><button type="button" class="btn secundario pequeno" data-editar-socio="'+s.id+'">Editar</button> '+
