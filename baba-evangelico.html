@@ -4719,6 +4719,15 @@ function relatorioTalentos(){
  '<table><thead><tr><th>Posição</th><th>Sócio</th><th>No período</th><th>Saldo atual</th><th>Motivos</th></tr></thead><tbody>'+
  linhas.map(function(l,i){return '<tr><td>'+(i+1)+'º</td><td><strong>'+esc(l.s.nome)+'</strong></td><td>'+(l.total>0?'+':'')+l.total+'</td><td>'+l.saldo+'</td><td>'+esc(Object.keys(l.motivos).map(function(m){return m+': '+(l.motivos[m]>0?'+':'')+l.motivos[m];}).join('; '))+'</td></tr>';}).join('')+
  '</tbody></table><div class="acoes"><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(texto)+'">Enviar relatório no grupo do WhatsApp</a></div>');}
+
+function valoresTalentosHTML(){
+  var ganhos=[['Mensalidade paga em dia',valorTalento('mensalidadeEmDia',20)],['Assinou e compareceu ao baba',valorTalento('presenca',5)],['Venceu o baba',valorTalento('vitoria',5)],['Empatou o baba',0],['Votou na votação',valorTalento('voto',2)],['Baba sem cartão',valorTalento('semCartao',2)],['Fez a oração ou trouxe a palavra',5],['Assistência para gol',4],['Gol de cabeça',4],['Gol de falta',4],['Indicou sócio novo que pagou',valorTalento('indicacao',20)],['Ajudou em evento ou mutirão',valorTalento('mutirao',20)],['Bola cheia da semana',valorTalento('bolaCheia',20)],['Bônus evolução top 5 do mês',valorTalento('evolucaoMes',20)],['Um ano sem penalidade',valorTalento('aniversario',100)],['Selos e conquistas','2 a 30'],['Missões do mês','10 a 20']];
+  var perdas=[['Mensalidade atrasada',valorTalento('mensalidadeAtrasada',-30)],['Mensalidade vencida e não paga',valorTalento('mensalidadeVencida',-50)],['Faltou como titular',valorTalento('faltaTitular',-40)],['Perdeu o baba',valorTalento('derrota',-5)],['Cartão amarelo',valorTalento('amarelo',-10)],['Cartão vermelho',valorTalento('vermelho',-50)],['Não votou',valorTalento('naoVotou',-8)],['Escalado para oração ou palavra e não fez',-10]];
+  function tabela(titulo,linhas){return '<div class="painel"><h3 style="margin-top:0">'+titulo+'</h3><table><thead><tr><th>Situação</th><th>Talentos</th></tr></thead><tbody>'+linhas.map(function(l){return '<tr><td><strong>'+l[0]+'</strong></td><td>'+(typeof l[1]==='number'&&l[1]>0?'+':'')+l[1]+'</td></tr>';}).join('')+'</tbody></table></div>';}
+  return tabela('Valores para ganhar talentos',ganhos)+tabela('Valores para perder talentos',perdas)+
+  '<p>Talentos não usados expiram após 365 dias, lançamento por lançamento. Quem saiu da associação e voltou tem os talentos zerados.</p>';
+}
+
 function telaTalentos(){
  estado.pedidosTalentos=estado.pedidosTalentos||[];
  BENEFICIOS_TALENTOS.forEach(function(b){var v=(estado.config.beneficiosTalentos||{})[b[0]];if(v)b[2]=Number(v);});
@@ -4730,7 +4739,7 @@ function telaTalentos(){
  '<button type="button" class="btn secundario" id="editar-valores-talentos">Editar valores dos talentos e benefícios</button>'+
  '<button type="button" class="btn secundario" id="relatorio-talentos">Relatório de talentos para o grupo</button></div>'+
  '<p>Caixa atual: <strong>'+fmtMoeda(caixa)+'</strong>. Mensalidade grátis só libera com caixa acima de R$ 500, salvo cota extra aprovada pela diretoria.</p>'+
- '<div class="painel"><h3 style="margin-top:0">Benefícios e preços</h3><table><thead><tr><th>Benefício</th><th>Talentos</th><th>Limite no mês</th><th>Extra da diretoria</th></tr></thead><tbody>'+
+ valoresTalentosHTML()+'<div class="painel"><h3 style="margin-top:0">Benefícios e preços</h3><table><thead><tr><th>Benefício</th><th>Talentos</th><th>Limite no mês</th><th>Extra da diretoria</th></tr></thead><tbody>'+
  BENEFICIOS_TALENTOS.map(function(b){return '<tr><td><strong>'+b[1]+'</strong></td><td>'+b[2]+'</td><td>'+limiteBeneficioMes(b[0])+'</td><td>'+(((estado.config.talentosExtras||{})[b[0]])||0)+'</td></tr>';}).join('')+'</tbody></table></div>'+
  '<div class="painel"><h3 style="margin-top:0">Ranking de talentos</h3><table><thead><tr><th>Posição</th><th>Sócio</th><th>Saldo</th><th>Pedir benefício</th></tr></thead><tbody>'+
  ranking.map(function(r,i){return '<tr><td>'+(i+1)+'º</td><td><strong>'+esc(r.s.nome)+'</strong></td><td>'+r.saldo+' talentos</td><td><select id="pedido-'+r.s.id+'">'+BENEFICIOS_TALENTOS.map(function(b){return '<option value="'+b[0]+'">'+b[1]+' ('+b[2]+')</option>';}).join('')+'</select> <button type="button" class="btn pequeno" data-pedir-talento="'+r.s.id+'">Pedir troca</button></td></tr>';}).join('')+'</tbody></table></div>'+
