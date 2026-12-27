@@ -499,6 +499,21 @@ function totaisCaixa(lista){
 
 /* ================= Painel ================= */
 
+
+function avisosCobrancaWhatsApp(){
+  var hoje=hojeISO();
+  var devedores=estado.socios.filter(function(s){return s.ativo!==false&&socioImpedido(s.id,hoje);});
+  var grupo='Baba Evangélico, aviso da tesouraria: quem estiver com mensalidade em aberto, procure a tesouraria para regularizar antes da assinatura de quinta às 22h. Sócio com mensalidade atrasada fica impedido de assinar. Deus abençoe!';
+  var lista=devedores.map(function(s){
+    var msg='Olá '+s.nome+', aviso da tesouraria do Baba Evangélico: sua mensalidade está em aberto. Regularize para não ficar impedido de assinar o baba de sexta. Qualquer dúvida, fale com a diretoria. Deus abençoe!';
+    return '<p><strong>'+esc(s.nome)+'</strong> '+(s.telefone?
+    '<a target="_blank" href="'+linkWhatsApp(s.telefone,msg)+'">Cobrar no WhatsApp cadastrado</a>':
+    '<span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
+  abrirModal('<h3 style="margin-top:0">Avisos de cobrança</h3>'+
+  '<p>'+devedores.length+' sócio(s) com mensalidade atrasada. Cobrança individual vai só para o WhatsApp cadastrado de cada um. No grupo vai aviso geral, sem expor nomes.</p>'+
+  lista+'<div class="acoes"><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(grupo)+'">Aviso geral no grupo</a></div>');
+}
+
 function painelDiretoriaHTML(){
   var hoje=hojeISO();
   var devedores=estado.socios.filter(function(s){return s.ativo!==false&&socioImpedido(s.id,hoje);});
@@ -511,7 +526,7 @@ function painelDiretoriaHTML(){
   '<p><strong>Próximo baba:</strong> '+esc(textoAgendaBaba())+'</p>'+
   '<p><strong>Avisos programados:</strong> assinatura quinta 21h30, 21h55 e 21h59; mensalidade vencendo e votação aberta saem prontos para o grupo na Gestão.</p>'+
   '<div class="acoes"><button type="button" class="btn" id="relatorio-estreia">Relatório de estreia para o presidente</button>'+
-  '<button type="button" class="btn secundario" id="teste-estreia">Teste geral de estreia</button></div></section>';
+  '<button type="button" class="btn secundario" id="teste-estreia">Teste geral de estreia</button><button type="button" class="btn secundario" id="avisos-cobranca">Avisos de cobrança no WhatsApp</button></div></section>';
 }
 function relatorioEstreia(){
   mostrarImpressao('Relatório de estreia, Baba Evangélico',
@@ -561,7 +576,7 @@ function telaPainel(){
   '<button type="button" class="btn secundario" id="painel-socio">Cadastrar sócio</button>'+
   '<button type="button" class="btn secundario" id="painel-lancamento">Lançar no caixa</button></div></div>';
 }
-function ligarPainel(){var re=document.getElementById('relatorio-estreia');if(re)re.addEventListener('click',relatorioEstreia);var te=document.getElementById('teste-estreia');if(te)te.addEventListener('click',testeEstreia);
+function ligarPainel(){var re=document.getElementById('relatorio-estreia');if(re)re.addEventListener('click',relatorioEstreia);var te=document.getElementById('teste-estreia');if(te)te.addEventListener('click',testeEstreia);var ac=document.getElementById('avisos-cobranca');if(ac)ac.addEventListener('click',avisosCobrancaWhatsApp);
   document.getElementById('painel-partida').addEventListener('click',function(){irPara('partida-dia');});
   document.getElementById('painel-socio').addEventListener('click',function(){modalSocio(null);});
   document.getElementById('painel-lancamento').addEventListener('click',function(){modalLancamento(null);});
