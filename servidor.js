@@ -333,6 +333,13 @@ const manipulador=async(req,res)=>{
       '<div style="background:#333;border-radius:999px;height:14px;margin:8px 0"><div style="background:#f5c518;height:14px;border-radius:999px;width:'+percentual+'%"></div></div>'+
       (saldoTalentos>=b[2]?'<button data-pedir-beneficio="'+b[0]+'" style="width:100%;padding:12px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900">Pedir este benefício</button>':'<span>Faltam '+(b[2]-saldoTalentos)+' talentos.</span>')+'</div>';
     });
+    const conquistas=[];
+    if(gols>0)conquistas.push('Primeiro gol');
+    if(partidas.length>=10)conquistas.push('10 jogos');
+    if(partidas.length>=50)conquistas.push('50 jogos');
+    if(!vermelhos&&partidas.length)conquistas.push('Sem cartão vermelho');
+    if(!devendo)conquistas.push('Pagador exemplar');
+    html+='<h3>Meu progresso e conquistas</h3><p>Presença em '+partidas.length+' baba(s), '+pontos+' ponto(s), saldo de talentos no Banco de Talentos acima.</p><p><strong>Selos:</strong> '+(conquistas.join(', ')||'continue participando para conquistar selos')+'.</p>';
     html+='<h3>Caixinha de feedback do baba</h3><p>Conte para a diretoria alguma situação que aconteceu no campo.</p><textarea id="feedback-baba" style="width:100%;min-height:90px;padding:12px;border-radius:12px" placeholder="Escreva seu feedback"></textarea><label><input type="checkbox" id="feedback-anonimo"> Enviar como ouvidoria anônima</label><button id="enviar-feedback" style="width:100%;padding:14px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900;margin-top:8px">Enviar feedback para a diretoria</button>';
     html+='<script>document.getElementById("enviar-feedback").onclick=async function(){var r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",mensagem:document.getElementById("feedback-baba").value,anonimo:document.getElementById("feedback-anonimo").checked})});var d=await r.json();alert(d.mensagem||d.erro||"");};<\/script>';
     html+='<script>document.querySelectorAll("[data-pedir-beneficio]").forEach(function(botao){botao.onclick=async function(){var r=await fetch("/api/pedir-talento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",tipo:botao.dataset.pedirBeneficio})});var d=await r.json();alert(d.mensagem||d.erro||"");};});<\/script>';
