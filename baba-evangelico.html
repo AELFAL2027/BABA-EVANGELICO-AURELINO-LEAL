@@ -1439,13 +1439,13 @@ function ligarDespesasPendentes(){document.querySelectorAll('[data-despesa-pagar
 function garantirColaboradoresPadrao(){
  estado.colaboradores=estado.colaboradores||[];
  function socioNome(n){return estado.socios.find(function(x){return x.nome.toLowerCase()===n.toLowerCase();});}
- [['Átila','Juiz',''],['Berrio','Juiz',''],['Kauê','Goleiro','Kauê'],['Nego du','Goleiro','Nego du'],['Willis','Goleiro',''],['Neto Matheus','Juiz','']].forEach(function(c){
+ [['Átila','Juiz',''],['Berrio','Juiz',''],['Kauê','Goleiro','Kauê'],['Nego du','Goleiro','Nego du'],['Willis','Goleiro','Uires'],['Neto Matheus','Juiz','']].forEach(function(c){
   if(!estado.colaboradores.some(function(x){return x.nome.toLowerCase()===c[0].toLowerCase();})){
    var so=c[2]?socioNome(c[2]):null;
    estado.colaboradores.push({id:uid(),nome:c[0],funcao:c[1],valorDiaria:50,telefone:so?so.telefone:'',socioId:so?so.id:''});
   }
  });
- var willis=socioNome('Willis'); if(willis)willis.isentoMensalidade=true;
+ var willis=socioNome('Uires'); if(willis)willis.isentoMensalidade=true;
 }
 
 function telaFinanceiro(){
