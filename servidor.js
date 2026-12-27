@@ -323,6 +323,18 @@ const manipulador=async(req,res)=>{
     if(devendo&&!socio.isentoMensalidade)html+='<div style="background:#7f1d1d;border:1px solid #fca5a5;border-radius:12px;padding:12px"><strong>Aviso de cobrança:</strong> você tem '+devendo+' mensalidade(s) em aberto. Procure a tesouraria para regularizar e não ficar impedido de assinar.</div>';
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
+    
+    const beneficios=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular uma queda',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650]];
+    const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
+    html+='<h3>Meu Banco de Talentos</h3><p>Você tem <strong>'+saldoTalentos+' talentos</strong>.</p>';
+    beneficios.forEach(function(b){
+      const percentual=Math.max(0,Math.min(100,Math.round(saldoTalentos/b[2]*100)));
+      html+='<div style="border:1px solid #555;border-radius:12px;padding:12px;margin:10px 0"><strong>'+b[1]+'</strong><br>'+b[2]+' talentos, você já tem '+percentual+'% deste benefício.'+
+      '<div style="background:#333;border-radius:999px;height:14px;margin:8px 0"><div style="background:#f5c518;height:14px;border-radius:999px;width:'+percentual+'%"></div></div>'+
+      (saldoTalentos>=b[2]?'<button data-pedir-beneficio="'+b[0]+'" style="width:100%;padding:12px;background:#f5c518;color:#111;border:0;border-radius:12px;font-weight:900">Pedir este benefício</button>':'<span>Faltam '+(b[2]-saldoTalentos)+' talentos.</span>')+'</div>';
+    });
+    html+='<script>document.querySelectorAll("[data-pedir-beneficio]").forEach(function(botao){botao.onclick=async function(){var r=await fetch("/api/pedir-talento",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({whatsapp:document.getElementById("whatsapp").value,pin:document.getElementById("pin").value,dispositivo:localStorage.getItem("baba-dispositivo")||"",tipo:botao.dataset.pedirBeneficio})});var d=await r.json();alert(d.mensagem||d.erro||"");};});<\/script>';
+
     html+='<p><strong>Meu histórico:</strong> '+partidas.length+' jogo(s), '+vitorias+' vitória(s), '+empates+' empate(s), '+derrotas+' derrota(s), '+pontos+' ponto(s), '+gols+' gol(s), '+assistencias+' assistência(s), '+amarelos+' amarelo(s), '+vermelhos+' vermelho(s).</p>';
     if(vis.mensalidades)html+='<p><strong>Mensalidades:</strong> '+(mens.length?mens.map(m=>m.competencia+': '+(m.pagamento?'paga em '+m.pagamento:'em aberto')).join('; '):'sem cobrança lançada.')+'</p>';
     if(vis.rankings)html+='<p><strong>Rankings:</strong> liberados pela diretoria no aplicativo e nos cards do grupo. Seus pontos no futebol: '+pontos+'.</p>';
@@ -365,6 +377,30 @@ const manipulador=async(req,res)=>{
     if(Object.keys(div.times).length>=(div.presentes||[]).length)div.fechada=true;
     banco.revisao++;gravar();
     responder(res,201,{mensagem:'Jogador escolhido para o '+(meuTime==='bayern'?'Bayern':'Borussia')+', posição '+div.posicoes[corpo.jogadorId]+'.'});return;
+  }
+
+  
+  if(url.pathname==='/api/pedir-talento'&&req.method==='POST'){
+    const corpo=await lerCorpo(req);const estado=banco.estado||{};
+    const digitos=String(corpo.whatsapp||'').replace(/\D/g,'').replace(/^55/,'');
+    const socio=(estado.socios||[]).find(x=>String(x.telefone||'').replace(/\D/g,'').replace(/^55/,'')===digitos&&digitos);
+    if(!socio){responder(res,404,{erro:'WhatsApp não encontrado.'});return;}
+    const reconhecido=dispositivoValido(socio,corpo.dispositivo);
+    if(!reconhecido&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){responder(res,403,{erro:'Senha de 4 dígitos não confere.'});return;}
+    const beneficios={oracao:50,carteirinha:100,assinatura:200,queda:300,metade:400,mensalidade:650};
+    const custo=beneficios[corpo.tipo];
+    if(!custo){responder(res,400,{erro:'Benefício inválido.'});return;}
+    const saldo=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
+    if(saldo<custo){responder(res,403,{erro:'Você tem '+saldo+' talentos e precisa de '+custo+'.'});return;}
+    estado.pedidosTalentos=estado.pedidosTalentos||[];
+    const mes=new Date().toISOString().slice(0,7);
+    const limites={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4};
+    const extra=((estado.config||{}).talentosExtras||{})[corpo.tipo]||0;
+    const aprovados=estado.pedidosTalentos.filter(p=>p.tipo===corpo.tipo&&p.situacao==='aprovado'&&p.data.slice(0,7)===mes).length;
+    const situacao=aprovados>=limites[corpo.tipo]+Number(extra)?'fila de espera':'aguardando aprovação';
+    estado.pedidosTalentos.push({id:Date.now().toString(36),socioId:socio.id,tipo:corpo.tipo,custo,data:new Date().toISOString().slice(0,10),situacao});
+    banco.revisao++;gravar();
+    responder(res,201,{mensagem:situacao==='fila de espera'?'Limite deste mês atingido. Seu pedido entrou na fila de espera.':'Pedido enviado para aprovação da diretoria.'});return;
   }
 
   if(url.pathname==='/api/status'){responder(res,200,{ok:true,usuarios:banco.usuarios.length});return;}
