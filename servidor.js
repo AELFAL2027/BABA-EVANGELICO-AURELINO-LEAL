@@ -324,7 +324,7 @@ const manipulador=async(req,res)=>{
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
     if(vis.carteirinha)html+='<p><strong>Carteirinha:</strong> camisa '+(socio.numeroCamisa||'sem número')+', '+(socio.posicao||'posição a completar')+', '+(socio.igreja||'igreja a completar')+'.</p>';
     
-    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular a queda e ir para o fim da fila',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650],['meia-confraternizacao','Meia contribuição na confraternização',precos['meia-confraternizacao']||500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização',precos['convidar-confraternizacao']||500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',precos['convidar-jogo-churrasco']||650]];
+    const precos=(estado.config||{}).beneficiosTalentos||{};const beneficios=[['oracao','Escolher oração ou palavra do baba',precos.oracao||50],['carteirinha','Carteirinha premium ou card especial',precos.carteirinha||100],['assinatura','Assinatura automática garantida',precos.assinatura||200],['queda','Pular a queda e ir para o fim da fila',precos.queda||300],['metade','Metade da mensalidade',precos.metade||400],['mensalidade','Mensalidade grátis',precos.mensalidade||650],['meia-confraternizacao','Meia contribuição na confraternização',precos['meia-confraternizacao']||500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização, convidado pagando valor cheio',precos['convidar-confraternizacao']||500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',precos['convidar-jogo-churrasco']||650]];
     const saldoTalentos=(estado.talentos||[]).filter(t=>t.socioId===socio.id).reduce((total,t)=>total+(Number(t.valor)||0),0);
     html+='<h3>Meu Banco de Talentos</h3><p>Você tem <strong>'+saldoTalentos+' talentos</strong>.</p>';
     beneficios.forEach(function(b){
@@ -406,7 +406,7 @@ const manipulador=async(req,res)=>{
     if(saldo<custo){responder(res,403,{erro:'Você tem '+saldo+' talentos e precisa de '+custo+'.'});return;}
     estado.pedidosTalentos=estado.pedidosTalentos||[];
     const mes=new Date().toISOString().slice(0,7);
-    const limites={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4,'meia-confraternizacao':4,'convidar-confraternizacao':4,'convidar-jogo-churrasco':2};
+    const limites={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4,'meia-confraternizacao':2,'convidar-confraternizacao':2,'convidar-jogo-churrasco':2};
     const extra=((estado.config||{}).talentosExtras||{})[corpo.tipo]||0;
     const aprovados=estado.pedidosTalentos.filter(p=>p.tipo===corpo.tipo&&p.situacao==='aprovado'&&p.data.slice(0,7)===mes).length;
     const situacao=aprovados>=limites[corpo.tipo]+Number(extra)?'fila de espera':'aguardando aprovação';

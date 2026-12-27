@@ -4622,7 +4622,7 @@ function gerarSenhasSocios(){
   abrirModal('<h3 style="margin-top:0">Senhas de 4 dígitos dos sócios</h3><p>'+geradas+' senha(s) nova(s) gerada(s). Cada senha vale só com o WhatsApp cadastrado do sócio. Assinatura e votação aceitam uma vez por sócio.</p>'+lista);
 }
 
-var BENEFICIOS_TALENTOS=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular a queda e ir para o fim da fila',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650],['meia-confraternizacao','Meia contribuição na confraternização',500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização',500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',650]];
+var BENEFICIOS_TALENTOS=[['oracao','Escolher oração ou palavra do baba',50],['carteirinha','Carteirinha premium ou card especial',100],['assinatura','Assinatura automática garantida',200],['queda','Pular a queda e ir para o fim da fila',300],['metade','Metade da mensalidade',400],['mensalidade','Mensalidade grátis',650],['meia-confraternizacao','Meia contribuição na confraternização',500],['convidar-confraternizacao','Convidar uma pessoa para a confraternização, convidado pagando valor cheio',500],['convidar-jogo-churrasco','Convidar uma pessoa para o jogo e para o churrasco',650]];
 function saldoTalentos(id){estado.talentos=estado.talentos||[];return estado.talentos.filter(function(t){return t.socioId===id;}).reduce(function(total,t){return total+(Number(t.valor)||0);},0);}
 function lancarTalento(id,valor,motivo,referencia){estado.talentos=estado.talentos||[];if(referencia&&estado.talentos.some(function(t){return t.referencia===referencia;}))return;estado.talentos.push({id:uid(),socioId:id,valor:valor,motivo:motivo,data:hojeISO(),referencia:referencia||''});}
 function valorTalento(chave,padrao){var v=(estado.config.talentosValores||{})[chave];return v!=null?Number(v):padrao;}
@@ -4659,7 +4659,7 @@ function recalcularTalentos(){
    .filter(function(x){return x.delta>0;}).sort(function(a,b){return b.delta-a.delta;}).slice(0,5)
    .forEach(function(x){lancarTalento(x.id,valorTalento('evolucaoMes',20),'Bônus evolução do mês '+mes+', entre os 5 que mais evoluíram','evolucao-'+mes+'-'+x.id);});});
  salvar();}
-function limiteBeneficioMes(tipo){var base={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4,'meia-confraternizacao':4,'convidar-confraternizacao':4,'convidar-jogo-churrasco':2}[tipo]||2;return base+Number(((estado.config.talentosExtras||{})[tipo])||0);}
+function limiteBeneficioMes(tipo){var base={mensalidade:2,metade:2,queda:8,assinatura:8,carteirinha:10,oracao:4,'meia-confraternizacao':2,'convidar-confraternizacao':2,'convidar-jogo-churrasco':2}[tipo]||2;return base+Number(((estado.config.talentosExtras||{})[tipo])||0);}
 function relatorioTalentos(){
  var inicio=prompt('Data inicial do relatório (AAAA-MM-DD):',hojeISO().slice(0,7)+'-01');if(!inicio)return;
  var fim=prompt('Data final do relatório (AAAA-MM-DD):',hojeISO());if(!fim)return;
