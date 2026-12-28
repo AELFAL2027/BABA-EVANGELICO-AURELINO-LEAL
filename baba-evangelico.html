@@ -4982,13 +4982,15 @@ function htmlVotacaoCraque(){
 }
 
 function gerarSenhasSocios(){
+  if(!(estado.cadastroAtual&&estado.cadastroAtual.aberto))estado.cadastroAtual={codigo:Math.random().toString(36).slice(2,8).toUpperCase(),aberto:true};
+  var linkCadastro=(localStorage.getItem('baba-servidor')||location.origin)+'/cadastro/'+estado.cadastroAtual.codigo;
   var geradas=0;
   estado.socios.forEach(function(s){
     if(s.ativo!==false&&!s.pinSocio){s.pinSocio=String(Math.floor(1000+Math.random()*9000));geradas++;}});
   salvar();render();
   var lista=estado.socios.filter(function(s){return s.ativo!==false;}).map(function(s){
     return '<p><strong>'+esc(s.nome)+'</strong>: senha '+esc(s.pinSocio||'sem senha')+
-    (s.telefone?' <a target="_blank" href="'+linkWhatsApp(s.telefone,'Olá '+s.nome+', sua senha de 4 dígitos do Baba Evangélico é '+s.pinSocio+'. Use com seu WhatsApp cadastrado para assinar a lista, votar e atualizar cadastro. Não compartilhe.')+'">Enviar</a>':' <span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
+    (s.telefone?' <a target="_blank" href="'+linkWhatsApp(s.telefone,'Olá '+s.nome+', sua senha de 4 dígitos do Baba Evangélico é '+s.pinSocio+'. Complete ou atualize seu cadastro aqui: '+linkCadastro+' Login: seu WhatsApp cadastrado. Painel do sócio: '+location.origin+'/socio Não compartilhe sua senha.')+'">Enviar</a>':' <span class="selo vermelho">sem WhatsApp cadastrado</span>')+'</p>';}).join('');
   abrirModal('<h3 style="margin-top:0">Senhas de 4 dígitos dos sócios</h3><p>'+geradas+' senha(s) nova(s) gerada(s). Cada senha vale só com o WhatsApp cadastrado do sócio. Assinatura e votação aceitam uma vez por sócio.</p>'+lista);
 }
 
