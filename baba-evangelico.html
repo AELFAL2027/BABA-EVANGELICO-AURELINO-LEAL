@@ -1183,9 +1183,9 @@ function painelCheckinHTML(){
   var reservas=ordem.filter(function(id){return !partidaDia.times[id];});
   return '<div class="painel"><h3 style="margin-top:0">Check-in da diretoria, faltas e reservas</h3>'+
   '<p>A diretoria faz o check-in de quem chegou ao campo. Se alguém faltar, tire do time e suba o reserva. A diretoria pode mexer na divisão no início da partida e no intervalo, nas substituições.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="modo-reservas-inteiro">Dividir baba inteiro já destinando reservas</button>'+
-  '<button type="button" class="btn secundario" id="modo-reservas-intervalo">Reservas entram só no intervalo</button></div>'+
-  '<p>Modo atual: <strong>'+(partidaDia.modoReservas==='intervalo'?'reservas no intervalo':'divisão inteira com reservas destinados')+'</strong>.</p>'+
+  '<div class="acoes"><button type="button" class="btn" id="modo-reservas-intervalo">Escolher reservas no campo</button>'+
+  '<button type="button" class="btn secundario" id="modo-reservas-inteiro">Definir agora os reservas</button></div>'+
+  '<p>Modo atual: <strong>'+(partidaDia.modoReservas==='inteiro'?'definir agora os reservas':'escolher reservas no campo, só no intervalo')+'</strong>.</p>'+
   '<table><thead><tr><th>Sócio</th><th>Time</th><th>Check-in</th><th>Ação</th></tr></thead><tbody>'+
   ordem.map(function(id){var socio=socioPorId(id);if(!socio)return '';
     return '<tr><td><strong>'+esc(socio.nome)+'</strong></td><td>'+(partidaDia.times[id]||'reserva')+'</td><td>'+(partidaDia.checkin[id]?'chegou':'aguardando')+'</td>'+
@@ -1195,9 +1195,9 @@ function painelCheckinHTML(){
 }
 function ligarCheckin(){
   var inteiro=document.getElementById('modo-reservas-inteiro');
-  if(inteiro)inteiro.addEventListener('click',function(){partidaDia.modoReservas='inteiro';salvar();render();alert('Divisão inteira: reservas já ficam destinados a Bayern ou Borussia desde o início.');});
+  if(inteiro)inteiro.addEventListener('click',function(){partidaDia.modoReservas='inteiro';salvar();render();alert('Definir agora os reservas: reservas já ficam destinados a Bayern ou Borussia desde o início.');});
   var intervalo=document.getElementById('modo-reservas-intervalo');
-  if(intervalo)intervalo.addEventListener('click',function(){partidaDia.modoReservas='intervalo';salvar();render();alert('Reservas entram só no intervalo, nas substituições.');});
+  if(intervalo)intervalo.addEventListener('click',function(){partidaDia.modoReservas='intervalo';salvar();render();alert('Escolher reservas no campo: reservas entram só no intervalo, nas substituições.');});
   document.querySelectorAll('[data-antes-oracao]').forEach(function(c){c.addEventListener('change',function(){partidaDia.antesOracao=partidaDia.antesOracao||{};partidaDia.antesOracao[c.dataset.antesOracao]=c.checked;salvar();});});document.querySelectorAll('[data-checkin]').forEach(function(b){
     b.addEventListener('click',function(){partidaDia.checkin=partidaDia.checkin||{};partidaDia.checkin[b.dataset.checkin]=true;partidaDia.antesOracao=partidaDia.antesOracao||{};partidaDia.presentes[b.dataset.checkin]=true;salvar();render();});
   });
