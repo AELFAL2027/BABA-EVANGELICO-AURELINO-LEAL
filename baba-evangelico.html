@@ -323,7 +323,7 @@ table td:first-child strong,table td:first-child a,table td{color:#111827;text-s
 .item-presenca{display:grid!important;grid-template-columns:22px 1fr;align-items:center;gap:9px;padding:9px 10px;border:1px solid rgba(0,0,0,.08);border-radius:14px;background:#fff}
 .nome-presenca{display:block;font-weight:900;text-transform:uppercase;color:#111;padding:6px 9px;border-radius:10px;line-height:1.15}
 .nome-presenca.apto{background:#b9e4c5}.nome-presenca.impedido{background:#f4b6b6}
-.pos-presenca{display:block;font-size:.78rem;color:#555;margin-top:3px;text-transform:none;font-weight:600}
+.pos-presenca{display:block;font-size:.78rem;color:#e7e7e7;opacity:.85;margin-top:3px;text-transform:none;font-weight:600}
 @media(max-width:640px){.grade-presenca{grid-template-columns:1fr 1fr}.item-presenca{padding:8px}.nome-presenca{font-size:.86rem}}
 </style>
 
@@ -1242,7 +1242,7 @@ function telaPartidaDia(){
   '<div class="painel"><h3 style="margin-top:0">Lista de presença ('+presentes.length+' presente(s))</h3>'+
   (ativos.length?'<div class="grade-presenca">'+ativos.map(function(s){
     var impedido=socioImpedido(s.id,partidaDia.data);
-    return '<label class="item-presenca" style="display:grid;grid-template-columns:22px 1fr;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;background:#fff"><input type="checkbox" style="width:auto" data-presente="'+s.id+'" '+(partidaDia.presentes[s.id]?'checked':'')+'><span class="nome-presenca '+(impedido?'impedido':'apto')+'">'+esc(s.nome)+(s.posicao?'<span class="pos-presenca">'+esc(s.posicao)+'</span>':'')+'</span></label>';
+    return '<label class="item-presenca" style="display:grid;grid-template-columns:22px 1fr;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;background:'+(impedido?'linear-gradient(160deg,#5b1a24,#2a0f16)':'linear-gradient(160deg,#14532d,#0b2e1a)')+';border:1px solid '+(impedido?'rgba(248,113,113,.45)':'rgba(74,222,128,.45)')+'"><input type="checkbox" style="width:auto" data-presente="'+s.id+'" '+(partidaDia.presentes[s.id]?'checked':'')+'><span class="nome-presenca '+(impedido?'impedido':'apto')+'">'+esc(s.nome)+(s.posicao?'<span class="pos-presenca">'+esc(s.posicao)+'</span>':'')+'</span></label>';
   }).join('')+'</div>':'<p class="vazio">Cadastre os sócios primeiro.</p>')+
   '<div class="acoes"><button type="button" class="btn" id="pd-sortear">Sorteio inteligente e equilibrado</button>'+
    '<button type="button" class="btn secundario" id="pd-limpar">Limpar lista</button>'+ '<button type="button" class="btn secundario" id="pd-queda">Lista de queda e reservas</button></div>'+
