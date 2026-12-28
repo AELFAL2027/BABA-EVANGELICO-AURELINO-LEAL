@@ -1242,7 +1242,7 @@ function telaPartidaDia(){
   '<div class="painel"><h3 style="margin-top:0">Lista de presença ('+presentes.length+' presente(s))</h3>'+
   (ativos.length?'<div class="grade-presenca">'+ativos.map(function(s){
     var impedido=socioImpedido(s.id,partidaDia.data);
-    return '<label class="item-presenca"><input type="checkbox" style="width:auto" data-presente="'+s.id+'" '+(partidaDia.presentes[s.id]?'checked':'')+'><span class="nome-presenca '+(impedido?'impedido':'apto')+'">'+esc(s.nome)+(s.posicao?'<span class="pos-presenca">'+esc(s.posicao)+'</span>':'')+'</span></label>';
+    return '<label class="item-presenca" style="display:grid;grid-template-columns:22px 1fr;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;background:#fff"><input type="checkbox" style="width:auto" data-presente="'+s.id+'" '+(partidaDia.presentes[s.id]?'checked':'')+'><span class="nome-presenca '+(impedido?'impedido':'apto')+'">'+esc(s.nome)+(s.posicao?'<span class="pos-presenca">'+esc(s.posicao)+'</span>':'')+'</span></label>';
   }).join('')+'</div>':'<p class="vazio">Cadastre os sócios primeiro.</p>')+
   '<div class="acoes"><button type="button" class="btn" id="pd-sortear">Sorteio inteligente e equilibrado</button>'+
    '<button type="button" class="btn secundario" id="pd-limpar">Limpar lista</button>'+ '<button type="button" class="btn secundario" id="pd-queda">Lista de queda e reservas</button></div>'+
