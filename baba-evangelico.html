@@ -1102,7 +1102,7 @@ function telaSocios(){
   var lista=estado.socios.filter(function(s){return !busca||(s.nome+' '+(s.igreja||'')+' '+(s.posicao||'')).toLowerCase().includes(busca);})
     .sort(function(a,b){return a.nome.localeCompare(b.nome);});
   return '<h2>Sócios</h2><p class="sub">'+estado.socios.length+' cadastrado(s). Toque no nome para ver a ficha com estatísticas completas.</p>'+
-  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button><button type="button" class="btn secundario" id="gerar-matriculas">Gerar matrículas por data de entrada</button></div>'+
+  '<div class="acoes"><button type="button" class="btn" id="novo-socio">+ Novo sócio</button><button type="button" class="btn secundario" id="gerar-matriculas">Gerar matrículas por data de entrada</button><button type="button" class="btn" id="senhas-socios-aba">Gerar senhas de 4 dígitos dos sócios</button></div>'+
   '<div class="filtros"><label>Buscar<input id="busca-socio" value="'+esc(window.__buscaSocio||'')+'" placeholder="Nome, igreja ou posição"></label></div>'+
   '<div class="painel">'+(lista.length?'<table><thead><tr><th>Nome</th><th>Matrícula</th><th>Força tática</th><th>Camisa</th><th>Igreja</th><th>Idade</th><th>Posição</th><th>Time que torce</th><th>Jogos</th><th>Vitórias</th><th>Gols</th><th>Ações</th></tr></thead><tbody>'+
     lista.map(function(s){var e=estatisticasSocio(s.id);
@@ -1118,7 +1118,7 @@ function telaSocios(){
     '</tbody></table>':'<p class="vazio">Nenhum sócio encontrado.</p>')+'</div>'+htmlCadastrosPendentes()+htmlCadastroLink();
 }
 function ligarSocios(){ligarCadastroLink();ligarCadastrosPendentes();document.querySelectorAll('[data-inativar-socio]').forEach(function(b){b.addEventListener('click',function(){var so=socioPorId(b.dataset.inativarSocio);if(!so)return;if(so.ativo!==false&&!confirm('Inativar '+so.nome+'? Ele sai das listas ativas e da lista de queda.'))return;so.ativo=so.ativo===false?true:false;if(so.ativo===false)estado.filaQueda=(estado.filaQueda||[]).filter(function(id){return id!==so.id;});salvar();render();});});
-  document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});var gm=document.getElementById('gerar-matriculas');if(gm)gm.addEventListener('click',gerarMatriculasSocios);
+  document.getElementById('novo-socio').addEventListener('click',function(){modalSocio(null);});var gm=document.getElementById('gerar-matriculas');if(gm)gm.addEventListener('click',gerarMatriculasSocios);var gs=document.getElementById('senhas-socios-aba');if(gs)gs.addEventListener('click',gerarSenhasSocios);
   document.getElementById('busca-socio').addEventListener('input',function(){window.__buscaSocio=this.value;render();
     var el=document.getElementById('busca-socio');el.focus();el.setSelectionRange(el.value.length,el.value.length);});
   document.querySelectorAll('[data-editar-socio]').forEach(function(b){b.addEventListener('click',function(){modalSocio(socioPorId(b.dataset.editarSocio));});});
