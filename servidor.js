@@ -182,7 +182,7 @@ const manipulador=async(req,res)=>{
       ['pastor','Pastor'],['cargoIgreja','Cargo na igreja'],['funcaoIgreja','Função na igreja'],
       ['timeTorce','Time que torce'],['posicao','Posição preferencial'],['posicoes','Outras posições, até três'],
       ['numeroCamisa','Número da camisa'],['tamanhoCamisa','Tamanho da camisa, P M G GG'],
-      ['perna','Perna que chuta'],['pin','Senha de 4 dígitos recebida da diretoria, se já tiver']];
+      ['perna','Perna que chuta'],['uniformeBayern','Uniforme Bayern, já tenho ou faltando'],['uniformeBorussia','Uniforme Borussia, já tenho ou faltando'],['mangaLonga','Manga longa, sim ou não'],['nivelTecnico','Nível técnico'],['quemIndicou','Quem indicou'],['ataque','Ataque 0 a 99'],['meioCampo','Meio-campo 0 a 99'],['defesa','Defesa 0 a 99'],['velocidade','Velocidade 0 a 99'],['forca','Força 0 a 99'],['pin','Senha de 4 dígitos recebida da diretoria, se já tiver']];
     res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadastro do sócio</title></head>'+
       '<body style="font-family:Arial;max-width:560px;margin:24px auto;padding:0 16px;background:#fff8e6">'+
       '<h1 style="color:#3a2c05">Baba Evangélico</h1><p>Preencha seus dados para a associação. Deus abençoe!</p>'+
@@ -212,7 +212,7 @@ const manipulador=async(req,res)=>{
       estadoCivil:corpo.estadoCivil||'',endereco:corpo.endereco||'',igreja:corpo.igreja||'',
       pastor:corpo.pastor||'',cargoIgreja:corpo.cargoIgreja||'',funcaoIgreja:corpo.funcaoIgreja||'',
       timeTorce:corpo.timeTorce||'',posicao:corpo.posicao||'',posicoes:corpo.posicoes||'',
-      numeroCamisa:corpo.numeroCamisa||'',tamanhoCamisa:corpo.tamanhoCamisa||'',perna:corpo.perna||'',
+      numeroCamisa:corpo.numeroCamisa||'',tamanhoCamisa:corpo.tamanhoCamisa||'',perna:corpo.perna||'',uniformeBayern:corpo.uniformeBayern||'',uniformeBorussia:corpo.uniformeBorussia||'',mangaLonga:corpo.mangaLonga||'',nivelTecnico:corpo.nivelTecnico||'',quemIndicou:corpo.quemIndicou||'',ataque:corpo.ataque||'',meioCampo:corpo.meioCampo||'',defesa:corpo.defesa||'',velocidade:corpo.velocidade||'',forca:corpo.forca||'',
       ativo:true};
     if(socio&&socio.pinSocio&&String(corpo.pin||'')!==String(socio.pinSocio)){
       responder(res,403,{erro:'Senha de 4 dígitos não confere para este WhatsApp. Procure a diretoria.'});return;}
@@ -316,7 +316,10 @@ const manipulador=async(req,res)=>{
       if(meus>deles)vitorias++;else if(meus===deles)empates++;else derrotas++;});
     const pontos=vitorias*3+empates;
     const dividas=(estado.dividas||[]).filter(d=>d.socioId===socio.id&&!d.pagamento);
-    let html='<h2>Olá, '+socio.nome+'</h2><p>Este é o seu painel no Baba Evangélico.</p>';
+    const caixaBaba=(estado.caixa||[]).reduce((a,l)=>a+(l.tipo==='saida'?-1:1)*Number(l.valor||0),0);
+    const limiteTopo=new Date();limiteTopo.setDate(limiteTopo.getDate()-365);const saldoTopo=(estado.talentos||[]).filter(t=>t.socioId===socio.id&&(!t.data||t.data>=limiteTopo.toISOString().slice(0,10))).reduce((a,t)=>a+(Number(t.valor)||0),0);
+    let html='<div style="background:linear-gradient(160deg,#1b2634,#0d141d);border:1px solid rgba(245,197,66,.4);border-radius:24px;padding:20px;margin-bottom:14px"><span style="color:#f5c542;font-weight:900">Sexta, 16h, Estádio Arinhão</span><h2 style="margin:8px 0">Olá, '+socio.nome+'</h2><p>Bayern x Borussia. Assinar o baba é a prioridade.</p>'+(estado.assinaturaAtual&&estado.assinaturaAtual.aberta?'<a href="/assinar/'+estado.assinaturaAtual.codigo+'" style="display:block;text-align:center;padding:16px;background:linear-gradient(180deg,#3ddc84,#16a34a);color:#03130a;border-radius:16px;font-weight:1000;text-decoration:none;box-shadow:0 7px 0 #0b6b35">ASSINAR O BABA</a>':'<p><strong>Assinatura abre quinta-feira às 22h.</strong></p>')+'</div>';
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px"><div style="background:#151e29;border:1px solid rgba(245,197,66,.3);border-radius:18px;padding:14px"><span>Ranking</span><strong style="display:block;color:#f5c542;font-size:1.4rem">'+pontos+' pts</strong></div><div style="background:#151e29;border:1px solid rgba(245,197,66,.3);border-radius:18px;padding:14px"><span>Caixa do baba</span><strong style="display:block;color:#f5c542;font-size:1.2rem">R$ '+caixaBaba.toFixed(2).replace('.',',')+'</strong></div><div style="background:#151e29;border:1px solid rgba(245,197,66,.3);border-radius:18px;padding:14px"><span>Talentos</span><strong style="display:block;color:#f5c542;font-size:1.4rem">'+saldoTopo+'</strong></div></div>';
     if(socio.isentoMensalidade)html+='<p><strong>Mensalidade:</strong> você é isento de mensalidade.</p>';
     if(devendo&&!socio.isentoMensalidade)html+='<div style="background:#7f1d1d;border:1px solid #fca5a5;border-radius:12px;padding:12px"><strong>Aviso de cobrança:</strong> você tem '+devendo+' mensalidade(s) em aberto. Procure a tesouraria para regularizar e não ficar impedido de assinar.</div>';
     if(dividas.length)html+='<p><strong>Dívidas em aberto:</strong> '+dividas.map(d=>d.descricao+' R$ '+Number(d.valor).toFixed(2).replace('.',',')).join('; ')+'.</p>';
